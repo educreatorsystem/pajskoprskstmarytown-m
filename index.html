@@ -1,0 +1,2748 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem e-Kokurikulum - SK St. Mary Town</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Load html2pdf for One Page Report generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* A4 Page Styling for OPR */
+        .a4-container {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 12mm;
+            position: relative;
+        }
+
+        /* OPR compact professional layout */
+        .opr-sheet { border: 1px solid #dbeafe; border-radius: 12px; overflow: hidden; }
+        .opr-header { padding: 14px 16px; margin-bottom: 10px; }
+        .opr-header-logo { width: 56px; height: 56px; }
+        .opr-meta-table { margin-bottom: 10px; font-size: 9px; }
+        .opr-meta-table td { padding: 5px 7px; }
+        .opr-meta-table tr:last-child td { font-size: 13px; line-height: 1.25; padding: 7px 8px; font-weight: 700; }
+        .opr-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
+        .opr-section { break-inside: avoid; page-break-inside: avoid; }
+        .opr-section-title { font-size: 8.5px; letter-spacing: .03em; padding: 4px 9px; }
+        .opr-section-body { padding: 7px 9px; }
+        .opr-section-text { font-size: 10.5px; line-height: 1.38; margin: 0; }
+        .opr-objective-item { display: block; margin: 0 0 5px 0; }
+        .opr-objective-item:last-child { margin-bottom: 0; }
+        .opr-participant-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 9px; }
+        .opr-name-list { margin: 0; padding-left: 18px; color: #1f2937; }
+        .opr-name-list li { margin: 0 0 1px 0; break-inside: avoid; page-break-inside: avoid; }
+        .opr-student-list { column-count: 3; column-gap: 16px; }
+        .opr-teacher-list { column-count: 1; }
+        .dynamic-text-lg { font-size: 9.2px; line-height: 1.18; }
+        .dynamic-text-md { font-size: 8.3px; line-height: 1.14; }
+        .dynamic-text-sm { font-size: 7.4px; line-height: 1.10; }
+        .opr-gallery-wrap { margin-bottom: 9px; }
+        .opr-gallery-box { padding: 7px 8px; gap: 7px; }
+        .opr-gallery-item { height: 118px; }
+        .opr-footer { padding: 7px 10px; font-size: 9px; }
+        .opr-footer-label { font-size: 7.5px; letter-spacing: .04em; margin-bottom: 2px; }
+        
+        .opr-print-only { display: none; }
+        
+        @media print {
+            body { background: white; }
+            #app-header, #app-tabs, .no-print { display: none !important; }
+            #tab-3 { padding: 0 !important; margin: 0 !important; }
+            #opr-view-modal { position: static !important; width: 100% !important; height: auto !important; background: transparent !important; }
+            #opr-view-modal > div { max-width: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+            .a4-container { width: 100% !important; min-height: auto !important; box-shadow: none !important; padding: 8mm !important; margin: 0 !important; }
+            .opr-print-only { display: block; }
+        }
+
+        /* Autocomplete dropdowns */
+        .autocomplete-dropdown {
+            position: absolute;
+            z-index: 50;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.375rem;
+            max-height: 200px;
+            overflow-y: auto;
+            width: 100%;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+        .autocomplete-item {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+        }
+        .autocomplete-item:hover {
+            background-color: #eff6ff;
+        }
+
+        /* Chips */
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            background-color: #dbeafe;
+            color: #1e40af;
+            border-radius: 9999px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin: 0.25rem;
+        }
+        .chip-remove {
+            margin-left: 0.5rem;
+            cursor: pointer;
+            color: #60a5fa;
+        }
+        .chip-remove:hover { color: #2563eb; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+
+    <style id="opr-theme-styles">
+        :root {
+            --opr-paper-w: 210mm;
+            --opr-paper-min-h: 297mm;
+        }
+        .opr-theme-toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:end; justify-content:space-between; }
+        .opr-theme-toolbar .control { min-width:260px; }
+        .opr-preview-stage { background:#e5e7eb; border:1px solid #d1d5db; border-radius:16px; padding:18px; overflow:auto; }
+        .opr-live-sheet {
+            width:var(--opr-paper-w); min-height:var(--opr-paper-min-h); margin:0 auto; background:#fff; color:#172033;
+            box-shadow:0 18px 45px rgba(15,23,42,.18); position:relative; overflow:visible; box-sizing:border-box;
+            font-family:Inter, Arial, sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact;
+        }
+        .opr-live-sheet * { box-sizing:border-box; }
+        .opr4-page { min-height:297mm; padding:8mm; position:relative; overflow:hidden; background:#fff; }
+        .opr4-page::before,.opr4-page::after { pointer-events:none; }
+        .opr4-title { margin:0; text-transform:uppercase; line-height:.98; overflow-wrap:anywhere; }
+        .opr4-school { text-transform:uppercase; font-weight:800; letter-spacing:.02em; overflow-wrap:anywhere; }
+        .opr4-logo { width:20mm; height:20mm; object-fit:contain; background:#fff; border-radius:50%; padding:1.5mm; flex:0 0 auto; }
+        .opr4-meta { display:grid; grid-template-columns:repeat(3,1fr); gap:3mm; margin:3mm 0; }
+        .opr4-meta-card { min-height:17mm; display:flex; align-items:center; gap:2.5mm; padding:2.5mm 3mm; border-radius:4mm; }
+        .opr4-meta-icon { width:9mm; height:9mm; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:0 0 auto; font-size:4.5mm; }
+        .opr4-meta-label { display:block; font-size:2.5mm; font-weight:900; text-transform:uppercase; letter-spacing:.05em; }
+        .opr4-meta-value { display:block; font-size:4.2mm; line-height:1.05; font-weight:900; text-transform:uppercase; overflow-wrap:anywhere; }
+        .opr4-section { margin-top:2.6mm; break-inside:avoid; page-break-inside:avoid; }
+        .opr4-section-head { display:flex; align-items:center; gap:2mm; width:max-content; max-width:100%; padding:1.6mm 4mm; border-radius:5mm 5mm 2mm 2mm; font-size:3.8mm; line-height:1; font-weight:950; text-transform:uppercase; }
+        .opr4-section-head i { font-size:4.2mm; }
+        .opr4-box { border-radius:4mm; padding:3mm 4mm; font-size:3.25mm; line-height:1.32; overflow-wrap:anywhere; }
+        .opr4-objectives { margin:0; padding-left:5mm; }
+        .opr4-objectives li { margin:0 0 1.2mm; break-inside:avoid; }
+        .opr4-swot { display:grid; grid-template-columns:1fr 1fr; gap:2.6mm; }
+        .opr4-swot-card { border-radius:4mm; padding:3mm; min-height:27mm; break-inside:avoid; }
+        .opr4-swot-title { display:flex; align-items:center; gap:2mm; margin-bottom:1.6mm; font-weight:950; font-size:3.35mm; text-transform:uppercase; }
+        .opr4-swot-letter { width:9mm; height:9mm; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:950; font-size:5mm; flex:0 0 auto; }
+        .opr4-swot-list { margin:0; padding-left:4.5mm; font-size:3mm; line-height:1.28; }
+        .opr4-swot-list li { margin-bottom:.8mm; }
+        .opr4-people { display:grid; grid-template-columns:2fr 1fr; gap:2.6mm; }
+        .opr4-list { margin:0; padding-left:5mm; column-gap:5mm; font-size:2.85mm; line-height:1.22; }
+        .opr4-list.students { column-count:3; }
+        .opr4-list li { margin:0 0 .7mm; break-inside:avoid; page-break-inside:avoid; }
+        .opr4-gallery { display:grid; grid-template-columns:repeat(3,1fr); gap:2.6mm; }
+        .opr4-photo { height:38mm; border-radius:3mm; overflow:hidden; position:relative; background:#eef2f7; }
+        .opr4-photo img { width:100%; height:100%; object-fit:cover; display:block; }
+        .opr4-photo-empty { height:100%; display:flex; align-items:center; justify-content:center; font-size:2.7mm; color:#8a94a6; border:1px dashed #aab2c0; border-radius:3mm; }
+        .opr4-signatures { display:grid; grid-template-columns:1fr 1fr; gap:18mm; margin-top:5mm; padding:0 10mm; text-align:center; font-size:2.8mm; break-inside:avoid; }
+        .opr4-sign-line { border-top:1px solid currentColor; margin:13mm 0 1.5mm; }
+        .opr4-sign-role { font-weight:900; text-transform:uppercase; }
+        .opr4-prepared-name { font-weight:800; text-transform:uppercase; margin-top:1mm; }
+        .opr4-deco-plane { position:absolute; font-size:16mm; transform:rotate(-18deg); opacity:.95; }
+        .opr4-theme-label { font-size:2.4mm; font-weight:900; text-transform:uppercase; letter-spacing:.07em; }
+        .opr4-overflow-note { display:none; }
+        .opr-live-sheet.compact .opr4-page { padding:6.8mm; }
+        .opr-live-sheet.compact .opr4-title { font-size:9mm !important; }
+        .opr-live-sheet.compact .opr4-box { font-size:3mm; padding:2.5mm 3mm; }
+        .opr-live-sheet.compact .opr4-swot-card { min-height:23mm; padding:2.5mm; }
+        .opr-live-sheet.compact .opr4-swot-list { font-size:2.75mm; }
+        .opr-live-sheet.compact .opr4-list { font-size:2.6mm; }
+        .opr-live-sheet.compact .opr4-photo { height:34mm; }
+        .opr-live-sheet.ultra-compact .opr4-page { padding:5.8mm; }
+        .opr-live-sheet.ultra-compact .opr4-title { font-size:7.6mm !important; }
+        .opr-live-sheet.ultra-compact .opr4-meta-card { min-height:14mm; padding:2mm; }
+        .opr-live-sheet.ultra-compact .opr4-meta-value { font-size:3.5mm; }
+        .opr-live-sheet.ultra-compact .opr4-section { margin-top:2mm; }
+        .opr-live-sheet.ultra-compact .opr4-box { font-size:2.7mm; line-height:1.2; }
+        .opr-live-sheet.ultra-compact .opr4-swot-card { min-height:20mm; padding:2mm; }
+        .opr-live-sheet.ultra-compact .opr4-swot-list { font-size:2.5mm; line-height:1.18; }
+        .opr-live-sheet.ultra-compact .opr4-list { font-size:2.35mm; line-height:1.15; }
+        .opr-live-sheet.ultra-compact .opr4-photo { height:29mm; }
+        .opr-live-sheet.ultra-compact .opr4-signatures { margin-top:3mm; }
+        .opr-live-sheet.ultra-compact .opr4-sign-line { margin-top:9mm; }
+
+        /* RAINBOW EDU */
+        .theme-rainbow-edu .opr4-page {
+            background:
+              radial-gradient(circle at 8% 7%, rgba(255,229,89,.62) 0 12mm, transparent 12.5mm),
+              radial-gradient(circle at 91% 15%, rgba(83,203,255,.35) 0 16mm, transparent 16.5mm),
+              linear-gradient(180deg,#eafaff 0 14%,#fff 38% 82%,#f4fbff 100%);
+            border:2mm solid #2bb7e8;
+        }
+        .theme-rainbow-edu .opr4-hero { position:relative; text-align:center; padding:2mm 22mm 3mm; }
+        .theme-rainbow-edu .opr4-hero::before { content:""; position:absolute; inset:-2mm 12mm auto; height:8mm; background:#ffe66b; border-radius:60% 35% 55% 40%; transform:rotate(-1deg); z-index:0; }
+        .theme-rainbow-edu .opr4-school { position:relative; z-index:1; font-size:4.5mm; color:#164a8a; }
+        .theme-rainbow-edu .opr4-title { font-size:12mm; color:#163f9f; text-shadow:0 1.1mm 0 #fff,0 1.8mm 0 #72d2ff; margin-top:4mm; }
+        .theme-rainbow-edu .opr4-title .accent { color:#ef2c8d; }
+        .theme-rainbow-edu .opr4-logo { position:absolute; left:4mm; top:1mm; width:23mm; height:23mm; border:1mm solid #fff; box-shadow:0 1mm 4mm rgba(0,0,0,.12); z-index:2; }
+        .theme-rainbow-edu .opr4-deco-plane { right:5mm; top:9mm; color:#087cc5; }
+        .theme-rainbow-edu .opr4-meta-card:nth-child(1){background:#ffe7f3;border:1px solid #ff62ae}.theme-rainbow-edu .opr4-meta-card:nth-child(1) .opr4-meta-icon{background:#ef3b92;color:#fff}
+        .theme-rainbow-edu .opr4-meta-card:nth-child(2){background:#e1f5ff;border:1px solid #35a8e6}.theme-rainbow-edu .opr4-meta-card:nth-child(2) .opr4-meta-icon{background:#239bd5;color:#fff}
+        .theme-rainbow-edu .opr4-meta-card:nth-child(3){background:#fff1ce;border:1px solid #ffb229}.theme-rainbow-edu .opr4-meta-card:nth-child(3) .opr4-meta-icon{background:#f49a12;color:#fff}
+        .theme-rainbow-edu .opr4-section-head { background:linear-gradient(90deg,#7b2ad7,#b43bea); color:#fff; box-shadow:0 1mm 0 #d8b9f4; }
+        .theme-rainbow-edu .opr4-box { background:rgba(255,247,253,.96); border:1px dashed #ec58b8; }
+        .theme-rainbow-edu .opr4-swot-card:nth-child(1){background:#efffeb;border:1px solid #7bd46d}.theme-rainbow-edu .opr4-swot-card:nth-child(2){background:#fff0f6;border:1px solid #f58eb6}.theme-rainbow-edu .opr4-swot-card:nth-child(3){background:#fff9dc;border:1px solid #f4cf58}.theme-rainbow-edu .opr4-swot-card:nth-child(4){background:#f4efff;border:1px solid #aa86e8}
+        .theme-rainbow-edu .swot-s{background:#42b74e}.theme-rainbow-edu .swot-w{background:#ee2f84}.theme-rainbow-edu .swot-o{background:#f5a400}.theme-rainbow-edu .swot-t{background:#7046c7}
+        .theme-rainbow-edu .opr4-people .opr4-box:first-child { background:#fff0f6; border-color:#f69cc1; }
+        .theme-rainbow-edu .opr4-people .opr4-box:last-child { background:#edfff1; border-color:#72d58c; }
+        .theme-rainbow-edu .opr4-photo { border:1.2mm solid #f5c64e; box-shadow:0 1mm 3mm rgba(59,73,105,.15); }
+        .theme-rainbow-edu .opr4-signatures { color:#24355f; }
+        .theme-rainbow-edu .rainbow-footer { position:absolute; left:-4mm; right:-4mm; bottom:-1mm; height:8mm; background:linear-gradient(165deg,#35bfff 0 18%,#62d27c 18% 36%,#ffd54a 36% 54%,#ff9a45 54% 72%,#f04cac 72% 88%,#8e54e9 88%); border-radius:50% 50% 0 0; }
+
+        /* MODERN CORPORATE EDU */
+        .theme-modern-corporate-edu .opr4-page { background:linear-gradient(180deg,#f6fbff,#fff 42%); border:1px solid #b6d7f4; }
+        .theme-modern-corporate-edu .opr4-hero { position:relative; margin:-8mm -8mm 0; padding:9mm 30mm 8mm 12mm; color:#fff; overflow:hidden; background:linear-gradient(118deg,#063c91 0 38%,#086bc4 38% 69%,#2c95e1 69%); border-bottom:2mm solid #f7b51b; }
+        .theme-modern-corporate-edu .opr4-hero::after { content:""; position:absolute; width:80mm; height:14mm; right:-12mm; top:8mm; background:#fff; opacity:.12; clip-path:polygon(0 42%,100% 0,70% 100%); transform:rotate(-10deg); }
+        .theme-modern-corporate-edu .opr4-theme-label { color:#ffd45a; }
+        .theme-modern-corporate-edu .opr4-title { font-size:12mm; color:#fff; text-shadow:0 1.3mm 0 #03275c; }
+        .theme-modern-corporate-edu .opr4-school { display:inline-block; margin-top:2.5mm; padding:1mm 4mm; font-size:3.8mm; color:#0e3566; background:#ffd24a; transform:skew(-6deg); }
+        .theme-modern-corporate-edu .opr4-logo { position:absolute; right:7mm; top:5mm; width:23mm; height:23mm; border-radius:3mm; }
+        .theme-modern-corporate-edu .opr4-deco-plane { right:31mm; top:9mm; color:#fff; }
+        .theme-modern-corporate-edu .opr4-meta { background:#fff; padding:3mm; border-radius:4mm; border:1px solid #f2b31c; box-shadow:0 1mm 3mm rgba(10,60,120,.09); }
+        .theme-modern-corporate-edu .opr4-meta-card { background:#fff; border-right:1px solid #f0c05e; border-radius:0; }
+        .theme-modern-corporate-edu .opr4-meta-card:last-child { border-right:0; }
+        .theme-modern-corporate-edu .opr4-meta-icon { background:#ff9900;color:#fff; }
+        .theme-modern-corporate-edu .opr4-section-head { background:linear-gradient(90deg,#0754a5,#0a7cd4); color:#fff; border-radius:1.5mm; }
+        .theme-modern-corporate-edu .opr4-section-head::after { content:""; width:12mm; height:100%; margin-right:-7mm; background:#f4c22e; clip-path:polygon(0 0,100% 50%,0 100%); }
+        .theme-modern-corporate-edu .opr4-box { border:1px solid #93c5ed; background:#f8fbff; border-radius:2.5mm; }
+        .theme-modern-corporate-edu .opr4-swot-card { border-radius:2.5mm; border:1px solid #b8cce6; background:#f8fbff; }
+        .theme-modern-corporate-edu .swot-s{background:#2476c9}.theme-modern-corporate-edu .swot-w{background:#eb5c2d}.theme-modern-corporate-edu .swot-o{background:#1380c9}.theme-modern-corporate-edu .swot-t{background:#ed4b34}
+        .theme-modern-corporate-edu .opr4-photo { border:1mm solid #fff; outline:1px solid #98b7d6; box-shadow:0 1.2mm 3mm rgba(3,43,91,.15); border-radius:1mm; }
+        .theme-modern-corporate-edu .opr4-signatures { color:#0b386e; }
+        .theme-modern-corporate-edu .corporate-footer { position:absolute; left:0; right:0; bottom:0; height:9mm; background:linear-gradient(165deg,#0b67ba 0 56%,#f6b81b 56% 61%,#082e69 61%); clip-path:polygon(0 30%,70% 70%,100% 0,100% 100%,0 100%); }
+
+        /* FUN LEARNING PASTEL */
+        .theme-fun-learning-pastel .opr4-page { background:linear-gradient(180deg,#e8f8ff 0 12%,#fff 32% 84%,#fff7ea 100%); border:1.5mm solid #8fd7f7; border-radius:5mm; }
+        .theme-fun-learning-pastel .opr4-page::before { content:""; position:absolute; left:-12mm; top:-10mm; width:65mm; height:26mm; background:#ffd4e7; border-radius:50%; transform:rotate(-12deg); opacity:.75; }
+        .theme-fun-learning-pastel .opr4-page::after { content:""; position:absolute; right:-15mm; top:-6mm; width:76mm; height:22mm; background:linear-gradient(90deg,#ff98c4,#ffd471,#84dda5,#83ccff,#b79af7); border-radius:50%; transform:rotate(9deg); opacity:.72; }
+        .theme-fun-learning-pastel .opr4-hero { position:relative; text-align:center; padding:2mm 24mm 1mm; z-index:1; }
+        .theme-fun-learning-pastel .opr4-theme-label { color:#177bb3; }
+        .theme-fun-learning-pastel .opr4-title { font-size:11mm; color:#fff; text-shadow:-.6mm -.6mm 0 #1d59a6,.6mm -.6mm 0 #1d59a6,-.6mm .6mm 0 #1d59a6,.6mm .6mm 0 #1d59a6,0 1.8mm 0 #8cd9ff; }
+        .theme-fun-learning-pastel .opr4-school { font-size:4mm; color:#143c73; background:#ffdc72; border-radius:5mm; padding:1.3mm 5mm; display:inline-block; }
+        .theme-fun-learning-pastel .opr4-logo { position:absolute; left:4mm; top:2mm; width:22mm; height:22mm; box-shadow:0 1mm 3mm rgba(31,91,140,.12); }
+        .theme-fun-learning-pastel .opr4-deco-plane { right:5mm; top:9mm; color:#1e74bc; text-shadow:0 0 0 #fff; }
+        .theme-fun-learning-pastel .opr4-meta-card { border:1px solid rgba(255,255,255,.8); box-shadow:0 1mm 3mm rgba(90,115,150,.08); }
+        .theme-fun-learning-pastel .opr4-meta-card:nth-child(1){background:#ffe3f0}.theme-fun-learning-pastel .opr4-meta-card:nth-child(2){background:#ddf2ff}.theme-fun-learning-pastel .opr4-meta-card:nth-child(3){background:#fff0c9}
+        .theme-fun-learning-pastel .opr4-meta-icon { color:#fff; background:#ff5e9e; }.theme-fun-learning-pastel .opr4-meta-card:nth-child(2) .opr4-meta-icon{background:#28a9dc}.theme-fun-learning-pastel .opr4-meta-card:nth-child(3) .opr4-meta-icon{background:#ffab27}
+        .theme-fun-learning-pastel .opr4-section-head { color:#fff; background:linear-gradient(90deg,#f02d80,#ff5faa); box-shadow:0 1mm 0 #f9c2dc; }
+        .theme-fun-learning-pastel .opr4-section:nth-of-type(3) .opr4-section-head { background:linear-gradient(90deg,#18a3cc,#34c7dd); }
+        .theme-fun-learning-pastel .opr4-box { background:rgba(255,255,255,.94); border:1.2px dashed #f0a1ca; box-shadow:0 1mm 3mm rgba(103,128,159,.07); }
+        .theme-fun-learning-pastel .opr4-swot-card:nth-child(1){background:#e9ffe9;border:1px solid #8bd38f}.theme-fun-learning-pastel .opr4-swot-card:nth-child(2){background:#ffeaf3;border:1px solid #f1a1c1}.theme-fun-learning-pastel .opr4-swot-card:nth-child(3){background:#fff7db;border:1px solid #eccf70}.theme-fun-learning-pastel .opr4-swot-card:nth-child(4){background:#f2eaff;border:1px solid #bba1ef}
+        .theme-fun-learning-pastel .swot-s{background:#48b759}.theme-fun-learning-pastel .swot-w{background:#eb2f81}.theme-fun-learning-pastel .swot-o{background:#f0a400}.theme-fun-learning-pastel .swot-t{background:#7248c5}
+        .theme-fun-learning-pastel .opr4-photo { border:1mm solid #fff; outline:1.2mm solid #ffd16b; box-shadow:0 1mm 3mm rgba(80,100,140,.13); }
+        .theme-fun-learning-pastel .pastel-footer { position:absolute; height:10mm; left:-5mm; right:-5mm; bottom:-3mm; background:linear-gradient(165deg,#6ccaff 0 20%,#7cdda0 20% 40%,#ffda69 40% 60%,#ff9e68 60% 78%,#ec62b1 78%); border-radius:50% 50% 0 0; }
+
+        /* ACHIEVEMENT MAGAZINE */
+        .theme-achievement-magazine .opr4-page { padding:0; background:#fffdf8; border:1px solid #d8d1c4; }
+        .theme-achievement-magazine .opr4-hero { min-height:57mm; position:relative; padding:8mm 38mm 7mm 11mm; background:#101c36; color:#fff; overflow:hidden; }
+        .theme-achievement-magazine .opr4-hero::before { content:""; position:absolute; width:96mm; height:96mm; border:11mm solid rgba(217,166,56,.19); border-radius:50%; right:-38mm; top:-45mm; }
+        .theme-achievement-magazine .opr4-theme-label { color:#d9a638; border-bottom:1px solid #d9a638; padding-bottom:1mm; display:inline-block; }
+        .theme-achievement-magazine .opr4-title { font-family:Georgia,'Times New Roman',serif; font-size:12mm; margin-top:3mm; letter-spacing:-.03em; }
+        .theme-achievement-magazine .opr4-school { font-size:3.6mm; color:#d9a638; margin-top:2mm; }
+        .theme-achievement-magazine .opr4-logo { position:absolute; right:9mm; top:8mm; width:25mm; height:25mm; border:1mm solid #d9a638; border-radius:2mm; }
+        .theme-achievement-magazine .opr4-deco-plane { right:39mm; top:30mm; color:#d9a638; font-size:11mm; }
+        .theme-achievement-magazine .mag-content { padding:7mm 9mm 8mm; }
+        .theme-achievement-magazine .opr4-meta { margin-top:-13mm; position:relative; z-index:2; }
+        .theme-achievement-magazine .opr4-meta-card { background:#fff; border-radius:0; border-top:2mm solid #d9a638; box-shadow:0 2mm 5mm rgba(16,28,54,.12); }
+        .theme-achievement-magazine .opr4-meta-icon { background:#101c36;color:#d9a638;border-radius:1mm; }
+        .theme-achievement-magazine .opr4-section-head { border-radius:0; background:#101c36; color:#fff; letter-spacing:.05em; }
+        .theme-achievement-magazine .opr4-box { border-radius:0; background:#fff; border:1px solid #d8d1c4; border-left:2mm solid #d9a638; }
+        .theme-achievement-magazine .opr4-swot-card { border-radius:0; background:#fff; border:1px solid #ddd5c9; border-top:1.4mm solid #101c36; }
+        .theme-achievement-magazine .swot-s,.theme-achievement-magazine .swot-o{background:#101c36}.theme-achievement-magazine .swot-w,.theme-achievement-magazine .swot-t{background:#b8861f}
+        .theme-achievement-magazine .opr4-people { grid-template-columns:1.7fr 1fr; }
+        .theme-achievement-magazine .opr4-photo { border-radius:0; border:1px solid #c8c0b5; box-shadow:3mm 3mm 0 #efe7d8; }
+        .theme-achievement-magazine .opr4-photo:nth-child(2) { transform:translateY(1.5mm); }
+        .theme-achievement-magazine .opr4-signatures { color:#101c36; border-top:1px solid #d9a638; padding-top:2mm; }
+        .theme-achievement-magazine .mag-achievement { position:absolute; right:7mm; bottom:5mm; color:#d9a638; display:flex; align-items:center; gap:2mm; font-weight:900; font-size:3mm; text-transform:uppercase; }
+        .theme-achievement-magazine .mag-achievement i { font-size:8mm; }
+
+        @page { size:A4 portrait; margin:0; }
+        @media print {
+            html,body { width:210mm; margin:0 !important; padding:0 !important; background:#fff !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+            .no-print, #app-header, #app-tabs { display:none !important; }
+            .opr-preview-stage { padding:0 !important; border:0 !important; background:#fff !important; overflow:visible !important; }
+            .opr-live-sheet { width:210mm !important; min-height:297mm !important; margin:0 !important; box-shadow:none !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+            .opr4-page { break-after:auto; page-break-after:auto; }
+        }
+        @media (max-width:900px) {
+            .opr-preview-stage { padding:8px; }
+        }
+    </style>
+</head>
+<body class="text-gray-800 flex flex-col min-h-screen">
+
+    <!-- Loading Overlay: daripada fungsi Kod 2 -->
+    <div id="global-loader" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-[9999] hidden flex-col justify-center items-center transition-opacity backdrop-blur-sm">
+        <i class="fa-solid fa-circle-notch fa-spin text-6xl text-blue-400 mb-4 shadow-lg rounded-full"></i>
+        <p id="loader-text" class="text-white text-xl font-semibold tracking-wide animate-pulse drop-shadow-md">Sedang memproses...</p>
+    </div>
+
+
+    <!-- Header -->
+    <header id="app-header" class="bg-slate-900 text-white shadow-md z-10 sticky top-0">
+        <div class="container mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center text-slate-900 text-2xl">
+                    <img src="https://iili.io/oAAgEbt.md.png" alt="Lencana Sekolah" class="w-10 h-10 object-contain">
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide">SISTEM e-KOKURIKULUM</h1>
+                    <p class="text-xs text-slate-300">SEKOLAH KEBANGSAAN ST. MARY TOWN • Laporan Program, Pertandingan & PAJSK</p>
+                </div>
+            </div>
+            <div class="text-sm font-medium bg-slate-800 py-2 px-4 rounded-lg flex items-center gap-2 border border-slate-700">
+                <i class="fa-solid fa-user-circle text-blue-400"></i> Log Masuk: Guru Penyelaras
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav id="app-tabs" class="bg-white border-b border-gray-200 sticky top-[88px] z-10 shadow-sm">
+        <div class="container mx-auto px-4">
+            <ul class="flex flex-wrap -mb-px text-sm font-medium text-center text-gray-500">
+                <li class="mr-2">
+                    <button onclick="switchTab('tab-1')" id="btn-tab-1" class="tab-btn inline-flex items-center p-4 border-b-2 border-blue-600 text-blue-600 rounded-t-lg group">
+                        <i class="fa-solid fa-pen-to-square mr-2"></i> Input Laporan
+                    </button>
+                </li>
+                <li class="mr-2">
+                    <button onclick="switchTab('tab-2')" id="btn-tab-2" class="tab-btn inline-flex items-center p-4 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300 rounded-t-lg group">
+                        <i class="fa-solid fa-table-list mr-2"></i> Rekod Program
+                    </button>
+                </li>
+                <li class="mr-2">
+                    <button onclick="switchTab('tab-3')" id="btn-tab-3" class="tab-btn inline-flex items-center p-4 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300 rounded-t-lg group">
+                        <i class="fa-solid fa-file-pdf mr-2"></i> One Page Report
+                    </button>
+                </li>
+                <li class="mr-2">
+                    <button onclick="switchTab('tab-4')" id="btn-tab-4" class="tab-btn inline-flex items-center p-4 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300 rounded-t-lg group">
+                        <i class="fa-solid fa-user-tag mr-2"></i> Input Jawatan
+                    </button>
+                </li>
+                <li class="mr-2">
+                    <button onclick="switchTab('tab-5')" id="btn-tab-5" class="tab-btn inline-flex items-center p-4 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300 rounded-t-lg group">
+                        <i class="fa-solid fa-users-rectangle mr-2"></i> Rekod Jawatan
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8">
+        
+        <!-- ======================== TAB 1: INPUT LAPORAN ======================== -->
+        <div id="tab-1" class="tab-content active">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:p-8">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-gray-800">Borang Laporan Program / Pertandingan</h2>
+                    <p class="text-gray-500 text-sm mt-1">Sila lengkapkan butiran program untuk penjanaan laporan rasmi dan data PAJSK.</p>
+                </div>
+
+                <form id="form-laporan" class="space-y-8" onsubmit="event.preventDefault(); saveLaporan();">
+                    
+                    <!-- Section: Maklumat Program -->
+                    <div class="bg-gray-50 p-5 rounded-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4 border-l-4 border-blue-500 pl-3">Maklumat Program</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Nama Program / Pertandingan <span class="text-red-500">*</span></label>
+                                <input type="text" id="progName" required class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="Contoh: Kejohanan Bola Sepak MSSD">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block mb-2 text-sm font-medium text-gray-900">Tarikh Mula <span class="text-red-500">*</span></label>
+                                    <input type="date" id="progDateStart" required class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                                </div>
+                                <div>
+                                    <label class="block mb-2 text-sm font-medium text-gray-900">Tarikh Akhir</label>
+                                    <input type="date" id="progDateEnd" class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Peringkat <span class="text-red-500">*</span></label>
+                                <select id="progLevel" required class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                                    <option value="" disabled selected>Pilih Peringkat</option>
+                                    <option value="Sekolah">Sekolah</option>
+                                    <option value="Zon">Zon</option>
+                                    <option value="Daerah">Daerah</option>
+                                    <option value="Negeri">Negeri</option>
+                                    <option value="Kebangsaan">Kebangsaan</option>
+                                    <option value="Antarabangsa">Antarabangsa</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Kategori Unit <span class="text-red-500">*</span></label>
+                                <select id="progUnit" required class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                                    <option value="" disabled selected>Pilih Unit</option>
+                                    <option value="Kelab Persatuan">Kelab & Persatuan</option>
+                                    <option value="Sukan Permainan">Sukan & Permainan</option>
+                                    <option value="Unit Beruniform">Unit Beruniform</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Kategori Penyertaan <span class="text-red-500">*</span></label>
+                                <select id="progCategory" required class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                                    <option value="Individu">Individu</option>
+                                    <option value="Berpasukan">Berpasukan</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Pencapaian Keseluruhan <span class="text-red-500">*</span></label>
+                                <input type="text" id="progAchievement" required class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="Contoh: Johan / Naib Johan / Penyertaan">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Penjanaan Kandungan (Objektif & SWOT) -->
+                    <div class="bg-indigo-50 p-5 rounded-lg border border-indigo-200 relative">
+                        <div class="absolute top-4 right-4">
+                            <button type="button" onclick="generateAISuggestions()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-4 rounded shadow">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Jana Auto
+                            </button>
+                        </div>
+                        <h3 class="text-lg font-semibold text-indigo-900 mb-4 border-l-4 border-indigo-500 pl-3">Analisis & Objektif (Janaan Sistem)</h3>
+                        <p class="text-xs text-indigo-700 mb-4 italic">* Isi Maklumat Program di atas dan klik 'Jana Auto' untuk cadangan pantas.</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Objektif Program</label>
+                                <textarea id="progObj" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-white rounded-lg border border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Senaraikan objektif program..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Analisis SWOT (Kekuatan, Kelemahan, Cadangan)</label>
+                                <textarea id="progSwot" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-white rounded-lg border border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Senaraikan SWOT..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Peserta & Guru -->
+                    <div class="bg-gray-50 p-5 rounded-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4 border-l-4 border-green-500 pl-3">Penglibatan</h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Murid Autocomplete -->
+                            <div class="relative">
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Senarai Nama Murid Terlibat <span class="text-red-500">*</span></label>
+                                <div class="w-full bg-white border border-gray-300 rounded-lg p-2 min-h-[46px] flex flex-wrap gap-1 items-center focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500" id="student-chips-container">
+                                    <input type="text" id="studentSearch" class="flex-grow outline-none text-sm p-1 min-w-[100px]" placeholder="Taip nama murid..." onkeyup="handleAutocomplete(event, 'student')">
+                                </div>
+                                <div id="student-dropdown" class="autocomplete-dropdown mt-1"></div>
+                            </div>
+
+                            <!-- Guru Autocomplete -->
+                            <div class="relative">
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Senarai Guru Pengiring <span class="text-red-500">*</span></label>
+                                <div class="w-full bg-white border border-gray-300 rounded-lg p-2 min-h-[46px] flex flex-wrap gap-1 items-center focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500" id="teacher-chips-container">
+                                    <input type="text" id="teacherSearch" class="flex-grow outline-none text-sm p-1 min-w-[100px]" placeholder="Taip nama guru..." onkeyup="handleAutocomplete(event, 'teacher')">
+                                </div>
+                                <div id="teacher-dropdown" class="autocomplete-dropdown mt-1"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Penyedia Laporan -->
+                    <div class="bg-gray-50 p-5 rounded-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4 border-l-4 border-purple-500 pl-3">Maklumat Penyedia Laporan</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Nama Guru Sediakan Laporan <span class="text-red-500">*</span></label>
+                                <input type="text" id="preparedBy" required class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="Contoh: CIKGU HERYANI MUKHAIR">
+                            </div>
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-900">Jawatan Guru <span class="text-red-500">*</span></label>
+                                <input type="text" id="preparedPosition" required class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="Contoh: Guru Penasihat / Penyelaras Kokurikulum">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Media -->
+                    <div class="bg-gray-50 p-5 rounded-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4 border-l-4 border-orange-500 pl-3">Galeri Gambar Program</h3>
+                        <label class="block mb-2 text-sm font-medium text-gray-900">Muat naik 3 gambar, sijil penyertaan atau sijil pencapaian</label>
+                        <input type="file" id="progImages" multiple accept="image/*" class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-white focus:outline-none p-2" onchange="previewImages()">
+                        <div id="image-preview-container" class="mt-4 flex flex-wrap gap-4">
+                            <!-- Image previews will appear here -->
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex justify-end pt-4">
+                        <button type="submit" class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-6 py-3 flex items-center shadow-lg transition-colors">
+                            <i class="fa-solid fa-save mr-2"></i> SIMPAN DATA LAPORAN
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ======================== TAB 2: REKOD PERTANDINGAN ======================== -->
+        <div id="tab-2" class="tab-content">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="mb-6 flex flex-col md:flex-row justify-between md:items-end gap-4 border-b pb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Rekod Penglibatan Murid</h2>
+                        <p class="text-gray-500 text-sm mt-1">Ringkasan penglibatan untuk rujukan pengisian markah PAJSK.</p>
+                    </div>
+                    <div class="no-print">
+                        <button onclick="printRekodProgram()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg shadow font-medium text-sm flex items-center gap-2 transition">
+                            <i class="fa-solid fa-print"></i> Cetak Rekod Program
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <div>
+                        <input type="text" id="filterMurid" onkeyup="renderReportTable()" placeholder="Cari Nama Murid..." class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                    </div>
+                    <div>
+                        <select id="filterKelas" onchange="renderReportTable()" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            <option value="">Semua Kelas</option>
+                            <!-- Options populated via JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <select id="filterPeringkat" onchange="renderReportTable()" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            <option value="">Semua Peringkat</option>
+                            <option value="Sekolah">Sekolah</option>
+                            <option value="Zon">Zon</option>
+                            <option value="Daerah">Daerah</option>
+                            <option value="Negeri">Negeri</option>
+                            <option value="Kebangsaan">Kebangsaan</option>
+                            <option value="Antarabangsa">Antarabangsa</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select id="filterUnit" onchange="renderReportTable()" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            <option value="">Semua Unit</option>
+                            <option value="Kelab Persatuan">Kelab Persatuan</option>
+                            <option value="Sukan Permainan">Sukan Permainan</option>
+                            <option value="Unit Beruniform">Unit Beruniform</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="overflow-x-auto relative shadow-sm rounded-lg border border-gray-200">
+                    <table class="w-full text-sm text-left text-gray-600">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                            <tr>
+                                <th scope="col" class="py-3 px-4">Tarikh</th>
+                                <th scope="col" class="py-3 px-4">Nama Murid</th>
+                                <th scope="col" class="py-3 px-4">Kelas</th>
+                                <th scope="col" class="py-3 px-4">Nama Program</th>
+                                <th scope="col" class="py-3 px-4">Peringkat & Unit</th>
+                                <th scope="col" class="py-3 px-4">Kategori</th>
+                                <th scope="col" class="py-3 px-4">Pencapaian</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body">
+                            <!-- JS will populate rows here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ======================== TAB 3: ONE PAGE REPORT ======================== -->
+        <div id="tab-3" class="tab-content">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 no-print mb-6">
+                <div class="mb-5 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-gray-800">Jana OPR — 4 Templat Cetakan</h2>
+                    <p class="text-gray-500 text-sm mt-1">Pilih program dan tema. Pratonton A4 akan dikemas kini secara langsung dan pilihan tema disimpan bersama rekod OPR.</p>
+                </div>
+                <div class="opr-theme-toolbar">
+                    <div class="control">
+                        <label class="block mb-2 text-sm font-semibold text-gray-800">Tema OPR</label>
+                        <select id="oprThemeSelect" onchange="changeOPRTheme(this.value)" class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            <option value="rainbow-edu">🌈 Rainbow Edu</option>
+                            <option value="modern-corporate-edu">🏆 Modern Corporate Edu</option>
+                            <option value="fun-learning-pastel">🎨 Fun Learning Pastel</option>
+                            <option value="achievement-magazine">📰 Achievement Magazine</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="printReport()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg shadow font-semibold text-sm"><i class="fa-solid fa-print mr-2"></i>Cetak A4</button>
+                        <button type="button" onclick="downloadPDF()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-lg shadow font-semibold text-sm"><i class="fa-solid fa-file-pdf mr-2"></i>Eksport PDF</button>
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3">Pilih Rekod Program</h3>
+                    <div id="opr-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+
+            <div class="opr-preview-stage">
+                <div id="opr-live-sheet" class="opr-live-sheet theme-rainbow-edu">
+                    <div class="flex items-center justify-center min-h-[297mm] text-center text-gray-400 p-10">
+                        <div><i class="fa-regular fa-file-lines text-5xl mb-4"></i><p class="font-semibold">Pilih satu rekod program untuk memaparkan pratonton OPR.</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ======================== TAB 4: INPUT JAWATAN ======================== -->
+        <div id="tab-4" class="tab-content">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:p-8">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-gray-800">Borang Pendaftaran Jawatan / Pangkat Murid</h2>
+                    <p class="text-gray-500 text-sm mt-1">Masukkan data jawatan murid untuk pelaporan PAJSK.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div>
+                        <label class="block mb-2 text-sm font-medium text-gray-900">Unit Kokurikulum <span class="text-red-500">*</span></label>
+                        <select id="jawatUnit" onchange="handleJawatUnitChange()" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            <option value="" disabled selected>Memuat turun unit...</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">Senarai unit diambil terus daripada Google Sheet.</p>
+                    </div>
+                    <div>
+                        <label class="block mb-2 text-sm font-medium text-gray-900">Pecahan Unit <span class="text-red-500">*</span></label>
+                        <select id="jawatPecahanUnit" disabled class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 disabled:bg-gray-100 disabled:text-gray-400">
+                            <option value="" disabled selected>Pilih Unit dahulu</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">Pilihan berubah mengikut unit yang dipilih.</p>
+                    </div>
+                    <div>
+                        <label class="block mb-2 text-sm font-medium text-gray-900">Tahun / Sesi <span class="text-red-500">*</span></label>
+                        <input type="text" id="jawatSesi" value="2026/2027" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 p-5 rounded-lg border border-blue-200 mb-8">
+                    <div class="relative">
+                        <label class="block mb-2 text-sm font-medium text-gray-900">1. Pilih Murid <span class="text-gray-500 font-normal">(Boleh pilih berbilang murid)</span></label>
+                        <div class="w-full bg-white border border-gray-300 rounded-lg p-2 min-h-[46px] flex flex-wrap gap-1 items-center focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500" id="jawat-student-chips-container">
+                            <input type="text" id="jawatStudentSearch" class="flex-grow outline-none text-sm p-1 min-w-[100px]" placeholder="Cari dan pilih nama murid..." onkeyup="handleAutocomplete(event, 'jawatStudent')">
+                        </div>
+                        <div id="jawatStudent-dropdown" class="autocomplete-dropdown mt-1"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block mb-2 text-sm font-medium text-gray-900">2. Tetapkan Jawatan bagi Murid Terpilih</label>
+                    <div class="overflow-x-auto relative shadow-sm rounded-lg border border-gray-200">
+                        <table class="w-full text-sm text-left text-gray-600">
+                            <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                                <tr>
+                                    <th scope="col" class="py-3 px-4 w-12 text-center">Bil</th>
+                                    <th scope="col" class="py-3 px-4">Nama Murid</th>
+                                    <th scope="col" class="py-3 px-4">Kelas</th>
+                                    <th scope="col" class="py-3 px-4 w-1/3">Pilih / Taip Jawatan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="jawat-table-body">
+                                <tr>
+                                    <td colspan="4" class="py-4 text-center text-gray-500 italic">Sila pilih murid di atas terlebih dahulu.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-6 mt-6 border-t border-gray-100">
+                    <button onclick="saveJawatan()" class="text-white bg-green-600 hover:bg-green-700 focus:ring-4 focus:ring-green-300 font-medium rounded-lg text-sm px-6 py-3 flex items-center shadow-lg transition-colors">
+                        <i class="fa-solid fa-save mr-2"></i> SIMPAN DATA JAWATAN
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================== TAB 5: LIHAT JAWATAN ======================== -->
+        <div id="tab-5" class="tab-content">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="mb-6 flex flex-col md:flex-row justify-between md:items-end gap-4 border-b pb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Rekod Jawatan & Pangkat</h2>
+                        <p class="text-gray-500 text-sm mt-1">Senarai pemegang jawatan untuk setiap unit beruniform, kelab, sukan dan sekolah.</p>
+                    </div>
+                    <div class="no-print">
+                        <button onclick="printRekodJawatan()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg shadow font-medium text-sm flex items-center gap-2 transition">
+                            <i class="fa-solid fa-print"></i> Cetak Rekod Jawatan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <div>
+                        <input type="text" id="filterJawatMurid" onkeyup="renderJawatTable()" placeholder="Cari Nama Murid..." class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                    </div>
+                    <div>
+                        <select id="filterJawatKelas" onchange="renderJawatTable()" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            <option value="">Semua Kelas</option>
+                            <!-- Options populated via JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <select id="filterJawatUnit" onchange="renderJawatTable()" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            <option value="">Semua Unit</option>
+                            <option value="Unit Beruniform">Unit Beruniform</option>
+                            <option value="Kelab Persatuan">Kelab Persatuan</option>
+                            <option value="Sukan Permainan">Sukan Permainan</option>
+                            <option value="Rumah Sukan">Rumah Sukan</option>
+                            <option value="Jawatan Sekolah">Jawatan Khas Sekolah</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select id="filterJawatSesi" onchange="renderJawatTable()" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            <option value="">Semua Sesi</option>
+                            <!-- Options populated dynamically via JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="overflow-x-auto relative shadow-sm rounded-lg border border-gray-200">
+                    <table class="w-full text-sm text-left text-gray-600">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                            <tr>
+                                <th scope="col" class="py-3 px-4">Nama Murid</th>
+                                <th scope="col" class="py-3 px-4">Kelas</th>
+                                <th scope="col" class="py-3 px-4">Unit</th>
+                                <th scope="col" class="py-3 px-4">Pecahan Unit</th>
+                                <th scope="col" class="py-3 px-4">Jawatan / Pangkat</th>
+                                <th scope="col" class="py-3 px-4">Sesi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rekod-jawat-table-body">
+                            <!-- JS will populate rows here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+
+    <!-- Alert Modal / Toast Overlay -->
+    <div id="alert-toast" class="fixed bottom-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-xl transform transition-transform duration-300 translate-y-20 opacity-0 z-50 flex items-center">
+        <i class="fa-solid fa-check-circle mr-2 text-xl"></i>
+        <span id="alert-message" class="font-medium">Data berjaya disimpan!</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // APPS SCRIPT CONNECTION (Kod 2)
+        // ==========================================
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwg-GTvs7Kc6umSjn5HDXjngiIoOa98v2UrtJ-lAyIZ2aY9usjTQiZbhe6iGY_05ynn/exec';
+        const SHEET_ID = '1PAIY-rYXdr7QuOGIKW8ufz5DpJnRBk5L9RGQrx9Xh4k';
+        const SCHOOL_NAME = 'SEKOLAH KEBANGSAAN ST. MARY TOWN';
+        const SCHOOL_LOGO = 'https://iili.io/oAAgEbt.md.png';
+        // FOLDER_ID dikendalikan oleh Google Apps Script (tiada ID folder diperlukan di frontend).
+
+        function showLoader(msg = "Sedang memproses...") {
+            const loader = document.getElementById('global-loader');
+            const loaderText = document.getElementById('loader-text');
+            if (loaderText) loaderText.innerText = msg;
+            if (loader) {
+                loader.classList.remove('hidden');
+                loader.classList.add('flex');
+            }
+        }
+
+        function hideLoader() {
+            const loader = document.getElementById('global-loader');
+            if (loader) {
+                loader.classList.add('hidden');
+                loader.classList.remove('flex');
+            }
+        }
+
+        function showMessage(msg, isError = false) {
+            showToast(msg, isError ? 'error' : 'success');
+        }
+
+        // ==========================================
+        // DATA RUJUKAN SEBENAR DARI GOOGLE SHEET CSV
+        // ==========================================
+        const CSV_URL_GURU = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSIs6LOIlWrTqTwQDzpEkd3Bnysr1brMpy-xCGOstP_JXIXbaKs8VWu_egHvTT5Ks70_38bxGaJFz2l/pub?gid=464426741&single=true&output=csv';
+        const CSV_URL_MURID = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSIs6LOIlWrTqTwQDzpEkd3Bnysr1brMpy-xCGOstP_JXIXbaKs8VWu_egHvTT5Ks70_38bxGaJFz2l/pub?gid=1120018474&single=true&output=csv';
+        const CSV_URL_UNIT_JAWATAN = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSIs6LOIlWrTqTwQDzpEkd3Bnysr1brMpy-xCGOstP_JXIXbaKs8VWu_egHvTT5Ks70_38bxGaJFz2l/pub?gid=405387551&single=true&output=csv';
+
+        let studentsData = []; // Format: { id, name, class } daripada CSV KELAS, NAMA MURID
+        let teachersData = []; // Format: { id, name } daripada CSV BIL, NAMA GURU
+        let jawatanUnitData = []; // Format: { unit, pecahan } daripada CSV UNIT/UNIT KATEGORI, PECAHAN UNIT
+
+        function parseCSV(csvText) {
+            const rows = [];
+            let currentRow = [];
+            let currentValue = '';
+            let insideQuotes = false;
+
+            for (let i = 0; i < csvText.length; i++) {
+                const char = csvText[i];
+                const nextChar = csvText[i + 1];
+
+                if (char === '"') {
+                    if (insideQuotes && nextChar === '"') {
+                        currentValue += '"';
+                        i++;
+                    } else {
+                        insideQuotes = !insideQuotes;
+                    }
+                } else if (char === ',' && !insideQuotes) {
+                    currentRow.push(currentValue.trim());
+                    currentValue = '';
+                } else if ((char === '\n' || char === '\r') && !insideQuotes) {
+                    if (char === '\r' && nextChar === '\n') i++;
+                    currentRow.push(currentValue.trim());
+                    if (currentRow.some(cell => cell !== '')) rows.push(currentRow);
+                    currentRow = [];
+                    currentValue = '';
+                } else {
+                    currentValue += char;
+                }
+            }
+
+            if (currentValue || currentRow.length) {
+                currentRow.push(currentValue.trim());
+                if (currentRow.some(cell => cell !== '')) rows.push(currentRow);
+            }
+
+            return rows;
+        }
+
+        async function fetchCSV(url) {
+            const response = await fetch(url + '&t=' + Date.now(), { cache: 'no-store' });
+            if (!response.ok) throw new Error('Gagal akses CSV: ' + response.status);
+            return response.text();
+        }
+
+        async function loadReferenceData(showOverlay = true) {
+            if (showOverlay) showLoader('Memuat turun senarai murid dan guru...');
+
+            try {
+                const [studentCSV, teacherCSV, unitCSV] = await Promise.all([
+                    fetchCSV(CSV_URL_MURID),
+                    fetchCSV(CSV_URL_GURU),
+                    fetchCSV(CSV_URL_UNIT_JAWATAN)
+                ]);
+
+                const studentRows = parseCSV(studentCSV).slice(1); // Buang header: KELAS, NAMA MURID
+                const teacherRows = parseCSV(teacherCSV).slice(1); // Buang header: BIL, NAMA GURU
+                const unitRows = parseCSV(unitCSV).slice(1); // Buang header: UNIT/UNIT KATEGORI, PECAHAN UNIT
+
+                studentsData = studentRows
+                    .map((row, index) => ({
+                        id: 'M' + (index + 1),
+                        class: (row[0] || '').trim(),
+                        name: (row[1] || '').trim()
+                    }))
+                    .filter(stu => stu.name && stu.class);
+
+                teachersData = teacherRows
+                    .map((row, index) => ({
+                        id: 'G' + ((row[0] || '').trim() || (index + 1)),
+                        name: (row[1] || '').trim()
+                    }))
+                    .filter(guru => guru.name);
+
+                jawatanUnitData = unitRows
+                    .map(row => ({
+                        unit: (row[0] || '').trim(),
+                        pecahan: (row[1] || '').trim()
+                    }))
+                    .filter(item => item.unit && item.pecahan);
+
+                populateClassFilters();
+                populateJawatanUnitDropdowns();
+
+                if (studentsData.length === 0 || teachersData.length === 0 || jawatanUnitData.length === 0) {
+                    showToast('Amaran: Senarai murid/guru/unit tidak lengkap. Semak publish CSV Google Sheet.', 'error');
+                } else {
+                    showToast('Senarai murid, guru dan unit berjaya dimuat turun.');
+                }
+            } catch (error) {
+                console.error('Reference CSV Error:', error);
+                showToast('Gagal memuat turun senarai murid/guru/unit daripada Google Sheet.', 'error');
+            } finally {
+                if (showOverlay) hideLoader();
+            }
+        }
+
+        // State variables
+        let reportsData = [];
+        let positionsData = [];
+        
+        // Tab 1 Selections
+        let selectedStudentsLaporan = [];
+        let selectedTeachersLaporan = [];
+        let uploadedImagesLaporan = []; // Kod 2: objek imej {name, mime, base64, previewUrl} atau URL sedia ada
+
+        // Tab 4 Selections
+        let selectedStudentsJawatan = [];
+
+        // Pre-populate filters based on mock data / data sebenar
+        function populateClassFilters() {
+            const classes = [...new Set(studentsData.map(s => s.class).filter(Boolean))].sort();
+            const classFilter = document.getElementById('filterKelas');
+            const jawatClassFilter = document.getElementById('filterJawatKelas');
+            if (!classFilter || !jawatClassFilter) return;
+            classFilter.innerHTML = '<option value="">Semua Kelas</option>';
+            jawatClassFilter.innerHTML = '<option value="">Semua Kelas</option>';
+            classes.forEach(c => {
+                let opt = document.createElement('option');
+                opt.value = c;
+                opt.innerHTML = c;
+                classFilter.appendChild(opt);
+
+                let optJawat = document.createElement('option');
+                optJawat.value = c;
+                optJawat.innerHTML = c;
+                jawatClassFilter.appendChild(optJawat);
+            });
+        }
+
+        function populateJawatanUnitDropdowns() {
+            const unitSelect = document.getElementById('jawatUnit');
+            const pecahanSelect = document.getElementById('jawatPecahanUnit');
+            const filterUnitSelect = document.getElementById('filterJawatUnit');
+            if (!unitSelect || !pecahanSelect || !filterUnitSelect) return;
+
+            const uniqueUnits = [...new Set(jawatanUnitData.map(item => item.unit).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ms'));
+
+            unitSelect.innerHTML = '<option value="" disabled selected>Pilih Unit</option>';
+            filterUnitSelect.innerHTML = '<option value="">Semua Unit</option>';
+
+            if (uniqueUnits.length === 0) {
+                unitSelect.innerHTML = '<option value="" disabled selected>Tiada unit dijumpai</option>';
+                pecahanSelect.innerHTML = '<option value="" disabled selected>Tiada pecahan unit</option>';
+                pecahanSelect.disabled = true;
+                return;
+            }
+
+            uniqueUnits.forEach(unit => {
+                const optInput = document.createElement('option');
+                optInput.value = unit;
+                optInput.textContent = unit;
+                unitSelect.appendChild(optInput);
+
+                const optFilter = document.createElement('option');
+                optFilter.value = unit;
+                optFilter.textContent = unit;
+                filterUnitSelect.appendChild(optFilter);
+            });
+
+            pecahanSelect.innerHTML = '<option value="" disabled selected>Pilih Unit dahulu</option>';
+            pecahanSelect.disabled = true;
+        }
+
+        function handleJawatUnitChange() {
+            const unitSelect = document.getElementById('jawatUnit');
+            const pecahanSelect = document.getElementById('jawatPecahanUnit');
+            if (!unitSelect || !pecahanSelect) return;
+
+            const selectedUnit = unitSelect.value;
+            const pecahanList = [...new Set(
+                jawatanUnitData
+                    .filter(item => item.unit === selectedUnit)
+                    .map(item => item.pecahan)
+                    .filter(Boolean)
+            )].sort((a, b) => a.localeCompare(b, 'ms'));
+
+            pecahanSelect.innerHTML = '';
+
+            if (!selectedUnit) {
+                pecahanSelect.innerHTML = '<option value="" disabled selected>Pilih Unit dahulu</option>';
+                pecahanSelect.disabled = true;
+                return;
+            }
+
+            if (pecahanList.length === 0) {
+                pecahanSelect.innerHTML = '<option value="" disabled selected>Tiada pecahan unit untuk unit ini</option>';
+                pecahanSelect.disabled = true;
+                return;
+            }
+
+            pecahanSelect.disabled = false;
+            pecahanSelect.innerHTML = '<option value="" disabled selected>Pilih Pecahan Unit</option>';
+            pecahanList.forEach(pecahan => {
+                const opt = document.createElement('option');
+                opt.value = pecahan;
+                opt.textContent = pecahan;
+                pecahanSelect.appendChild(opt);
+            });
+        }
+
+        // ==========================================
+        // SERVER DATA HELPERS (Kod 2 disesuaikan dengan Kod 1)
+        // ==========================================
+        function safeJsonParse(value, fallback = []) {
+            if (Array.isArray(value)) return value;
+            if (value && typeof value === 'object') return value;
+            if (typeof value !== 'string' || value.trim() === '') return fallback;
+
+            // Sokong JSON biasa serta JSON yang tersimpan sebagai string berlapis.
+            let current = value.trim();
+            for (let i = 0; i < 3; i++) {
+                try {
+                    const parsed = JSON.parse(current);
+                    if (typeof parsed === 'string') {
+                        current = parsed.trim();
+                        continue;
+                    }
+                    return parsed;
+                } catch (e) {
+                    break;
+                }
+            }
+            return fallback;
+        }
+
+        function normalizeList(value) {
+            const parsed = safeJsonParse(value, []);
+            if (Array.isArray(parsed)) return parsed;
+            if (parsed && typeof parsed === 'object') {
+                // Sokong objek bernombor seperti {"0": {...}, "1": {...}}
+                return Object.values(parsed);
+            }
+            return [];
+        }
+
+        function normalizeImages(value) {
+            if (!value) return [];
+            if (Array.isArray(value)) return value;
+            const parsed = safeJsonParse(value, null);
+            if (Array.isArray(parsed)) return parsed;
+            if (parsed && typeof parsed === 'object') return Object.values(parsed).filter(Boolean);
+            if (typeof value === 'string') {
+                return value.split(',').map(v => v.trim()).filter(Boolean);
+            }
+            return [];
+        }
+
+        function getImageSrc(img) {
+            if (!img) return '';
+            if (typeof img === 'string') return img;
+            if (img.previewUrl) return img.previewUrl;
+            if (img.url) return img.url;
+            if (img.base64 && img.mime) return `data:${img.mime};base64,${img.base64}`;
+            return '';
+        }
+
+
+        // Cache data-URI gambar Drive supaya pratonton tema / PDF tidak perlu memuat turun semula.
+        const oprImageDataCache = new Map();
+
+        function extractDriveFileIdClient(value) {
+            if (!value) return '';
+            const text = String(value).trim();
+            if (/^[a-zA-Z0-9_-]{20,}$/.test(text)) return text;
+            const patterns = [
+                /\/d\/([a-zA-Z0-9_-]{20,})/,
+                /[?&]id=([a-zA-Z0-9_-]{20,})/,
+                /googleusercontent\.com\/d\/([a-zA-Z0-9_-]{20,})/
+            ];
+            for (const pattern of patterns) {
+                const match = text.match(pattern);
+                if (match) return match[1];
+            }
+            return '';
+        }
+
+        function getDirectImageSrc(img) {
+            const src = getImageSrc(img);
+            if (!src) return '';
+            const fileId = extractDriveFileIdClient(src);
+            // URL thumbnail Drive lebih stabil untuk <img> berbanding lh3 / uc lama.
+            if (fileId) return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1600`;
+            return src;
+        }
+
+        async function fetchDriveImageDataUrl(fileId) {
+            if (!fileId) return '';
+            if (oprImageDataCache.has(fileId)) return oprImageDataCache.get(fileId);
+            const url = `${SCRIPT_URL}?action=getImageData&fileId=${encodeURIComponent(fileId)}&t=${Date.now()}`;
+            const response = await fetch(url, { method:'GET', cache:'no-store' });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const result = await response.json();
+            if (result.status !== 'success' || !result.dataUrl) {
+                throw new Error(result.message || 'Gambar Drive tidak dapat dibaca.');
+            }
+            oprImageDataCache.set(fileId, result.dataUrl);
+            return result.dataUrl;
+        }
+
+        async function oprImageFallback(img) {
+            if (!img || img.dataset.fallbackBusy === '1') return;
+            const fileId = img.dataset.driveFileId || extractDriveFileIdClient(img.dataset.originalSrc || img.src || '');
+            if (!fileId) return;
+            img.dataset.fallbackBusy = '1';
+            try {
+                const dataUrl = await fetchDriveImageDataUrl(fileId);
+                if (dataUrl) {
+                    img.src = dataUrl;
+                    img.dataset.embedded = '1';
+                    img.dataset.fallbackBusy = '0';
+                }
+            } catch (error) {
+                img.dataset.fallbackBusy = '0';
+                img.dataset.fallbackFailed = '1';
+                console.warn('Fallback gambar Drive gagal:', error);
+            }
+        }
+
+        function waitForImageElement(img, timeoutMs = 6000) {
+            if (!img) return Promise.resolve();
+            if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+            return new Promise(resolve => {
+                let done = false;
+                const finish = () => {
+                    if (done) return;
+                    done = true;
+                    resolve();
+                };
+                img.addEventListener('load', finish, { once:true });
+                img.addEventListener('error', finish, { once:true });
+                setTimeout(finish, timeoutMs);
+            });
+        }
+
+        async function hydrateOPRDriveImages(root = document.getElementById('opr-live-sheet')) {
+            if (!root) return;
+            const imgs = Array.from(root.querySelectorAll('img[data-drive-file-id]'));
+            await Promise.all(imgs.map(async img => {
+                const fileId = img.dataset.driveFileId;
+                if (!fileId || img.dataset.embedded === '1') return;
+                try {
+                    const dataUrl = await fetchDriveImageDataUrl(fileId);
+                    if (dataUrl) {
+                        img.src = dataUrl;
+                        img.dataset.embedded = '1';
+                    }
+                } catch (error) {
+                    // Jika proxy gagal, biarkan URL thumbnail biasa mencuba memaparkan gambar.
+                    console.warn('Gambar kekal menggunakan URL terus:', error);
+                }
+            }));
+            await Promise.all(Array.from(root.querySelectorAll('img')).map(img => waitForImageElement(img)));
+        }
+
+        function normalizeReport(rep) {
+            const students = normalizeList(rep.students || rep.murid || rep.senaraiMurid);
+            const teachers = normalizeList(rep.teachers || rep.guru || rep.senaraiGuru);
+            return {
+                id: rep.id || rep.timestamp || Date.now() + Math.random(),
+                name: rep.name || rep.nama || rep.program || rep.namaProgram || '',
+                dateStart: rep.dateStart || rep.startDate || rep.tarikhMula || rep.tarikh || '',
+                dateEnd: rep.dateEnd || rep.endDate || rep.tarikhAkhir || '',
+                level: rep.level || rep.peringkat || '',
+                unit: rep.unit || rep.kategoriUnit || '',
+                category: rep.category || rep.kategori || '',
+                achievement: rep.achievement || rep.pencapaian || '',
+                objective: rep.objective || rep.obj || rep.objektif || '',
+                swot: rep.swot || rep.SWOT || '',
+                preparedBy: rep.preparedBy || rep.namaGuruSediakanLaporan || rep.namaGuruSediakan || rep.disediakanOleh || '',
+                preparedPosition: rep.preparedPosition || rep.jawatanGuru || rep.jawatanGuruSediakanLaporan || rep.jawatanPenyedia || '',
+                theme: rep.theme || rep.oprTheme || rep.temaOPR || 'rainbow-edu',
+                students: students.map(s => {
+                    if (typeof s === 'string') {
+                        const matchStudent = studentsData.find(stu => stu.name.toLowerCase() === s.trim().toLowerCase());
+                        return {
+                            id: matchStudent?.id || s,
+                            name: s.trim(),
+                            class: matchStudent?.class || ''
+                        };
+                    }
+                    return {
+                        id: s.id || s.studentId || s.name || s.nama,
+                        name: s.name || s.nama || s.studentName || '',
+                        class: s.class || s.kelas || s.studentClass || ''
+                    };
+                }),
+                teachers: teachers.map(t => {
+                    if (typeof t === 'string') {
+                        return { id: t, name: t.trim() };
+                    }
+                    return {
+                        id: t.id || t.name || t.nama,
+                        name: t.name || t.nama || t.teacherName || ''
+                    };
+                }),
+                images: normalizeImages(rep.images || rep.gambar || rep.imageUrls || rep.urls)
+            };
+        }
+
+        function normalizePosition(pos) {
+            return {
+                studentId: pos.studentId || pos.id || pos.name || pos.nama,
+                studentName: pos.studentName || pos.name || pos.nama || '',
+                studentClass: pos.studentClass || pos.class || pos.kelas || '',
+                unit: pos.unit || '',
+                pecahanUnit: pos.pecahanUnit || pos.pecahan || pos.subUnit || pos.unitPecahan || '',
+                jawatan: pos.jawatan || pos.position || '',
+                sesi: pos.sesi || pos.tahun || '',
+                timestamp: Number(pos.timestamp || pos.id || Date.now())
+            };
+        }
+
+        // ==============================================================
+        // DATA REKOD PROGRAM, OPR & JAWATAN MELALUI GOOGLE APPS SCRIPT
+        // CSV hanya digunakan untuk DATA RUJUKAN (murid, guru dan unit).
+        // Rekod Program dan One Page Report TIDAK menggunakan CSV/GViz.
+        // ==============================================================
+        async function loadDataFromAppsScript(showErrorToast = true) {
+            const url = SCRIPT_URL + '?action=getData&t=' + Date.now();
+            const response = await fetch(url, {
+                method: 'GET',
+                cache: 'no-store',
+                redirect: 'follow'
+            });
+
+            const responseText = await response.text();
+            let result;
+
+            try {
+                result = JSON.parse(responseText);
+            } catch (jsonError) {
+                console.error('Apps Script bukan JSON:', responseText.slice(0, 500));
+                throw new Error('Apps Script tidak memulangkan JSON. Semak deployment Web App dan akses "Anyone".');
+            }
+
+            if (!response.ok || result.status !== 'success') {
+                throw new Error(result.message || ('HTTP ' + response.status));
+            }
+
+            const laporan = result.data?.laporan || result.laporan || [];
+            const jawatan = result.data?.jawatan || result.jawatan || [];
+
+            reportsData = Array.isArray(laporan) ? laporan.map(normalizeReport) : [];
+            positionsData = Array.isArray(jawatan) ? jawatan.map(normalizePosition) : [];
+
+            console.info(`[e-KOKURIKULUM] ${reportsData.length} laporan dan ${positionsData.length} rekod jawatan diterima daripada Apps Script.`);
+
+            renderReportTable();
+            renderOPRCards();
+            renderJawatTable();
+            updateSesiDropdown();
+
+            return result;
+        }
+
+        async function fetchInitialData(showOverlay = true) {
+            if (showOverlay) showLoader('Mengambil data terus daripada Google Sheet & Google Drive...');
+
+            try {
+                await loadDataFromAppsScript(false);
+            } catch (error) {
+                console.error('Apps Script getData Error:', error);
+                showToast('Gagal memuat data melalui Apps Script: ' + error.message, 'error');
+            } finally {
+                if (showOverlay) hideLoader();
+            }
+        }
+
+        // ==========================================
+        // TAB NAVIGATION
+        // ==========================================
+        function switchTab(tabId) {
+            // Hide all contents
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            // Reset all buttons
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('border-blue-600', 'text-blue-600');
+                el.classList.add('border-transparent', 'text-gray-500');
+            });
+            
+            // Show selected
+            document.getElementById(tabId).classList.add('active');
+            // Highlight button
+            const btn = document.getElementById(`btn-${tabId}`);
+            btn.classList.remove('border-transparent', 'text-gray-500');
+            btn.classList.add('border-blue-600', 'text-blue-600');
+            
+            // Rekod Program & OPR sentiasa refresh melalui Apps Script (bukan CSV/GViz).
+            if (tabId === 'tab-2' || tabId === 'tab-3') {
+                if (tabId === 'tab-2') renderReportTable();
+                if (tabId === 'tab-3') renderOPRCards();
+
+                loadDataFromAppsScript(false).catch(error => {
+                    console.error('Refresh Apps Script Error:', error);
+                    showToast('Gagal membaca Rekod Program/OPR melalui Apps Script: ' + error.message, 'error');
+                });
+            }
+            if(tabId === 'tab-5') renderJawatTable();
+        }
+
+        // ==========================================
+        // NOTIFICATION UI
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('alert-toast');
+            document.getElementById('alert-message').innerText = message;
+            
+            if(type === 'error') {
+                toast.classList.replace('bg-green-600', 'bg-red-600');
+                toast.querySelector('i').classList.replace('fa-check-circle', 'fa-exclamation-circle');
+            } else {
+                toast.classList.replace('bg-red-600', 'bg-green-600');
+                toast.querySelector('i').classList.replace('fa-exclamation-circle', 'fa-check-circle');
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // ==========================================
+        // AUTOCOMPLETE LOGIC
+        // ==========================================
+        function handleAutocomplete(event, type) {
+            const input = event.target;
+            const query = input.value.toLowerCase();
+            const dropdown = document.getElementById(`${type}-dropdown`);
+            
+            if (query.length < 1) {
+                dropdown.style.display = 'none';
+                return;
+            }
+
+            let results = [];
+            if ((type === 'student' || type === 'jawatStudent') && studentsData.length === 0) {
+                dropdown.innerHTML = '<div class="p-2 text-sm text-red-500">Senarai murid belum dimuat turun. Semak link CSV.</div>';
+                dropdown.style.display = 'block';
+                return;
+            }
+            if (type === 'teacher' && teachersData.length === 0) {
+                dropdown.innerHTML = '<div class="p-2 text-sm text-red-500">Senarai guru belum dimuat turun. Semak link CSV.</div>';
+                dropdown.style.display = 'block';
+                return;
+            }
+
+            if (type === 'student' || type === 'jawatStudent') {
+                results = studentsData.filter(s => s.name.toLowerCase().includes(query) || s.class.toLowerCase().includes(query));
+                // filter out already selected
+                const currentSelected = type === 'student' ? selectedStudentsLaporan : selectedStudentsJawatan;
+                results = results.filter(s => !currentSelected.find(sel => sel.id === s.id));
+            } else if (type === 'teacher') {
+                results = teachersData.filter(t => t.name.toLowerCase().includes(query));
+                results = results.filter(t => !selectedTeachersLaporan.find(sel => sel.id === t.id));
+            }
+
+            dropdown.innerHTML = '';
+            if (results.length > 0) {
+                results.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'autocomplete-item border-b border-gray-100 last:border-0';
+                    if (item.class) {
+                        div.innerHTML = `<div class="font-medium">${item.name}</div><div class="text-xs text-gray-500">${item.class}</div>`;
+                    } else {
+                        div.innerHTML = `<div class="font-medium">${item.name}</div>`;
+                    }
+                    
+                    div.onclick = () => selectItem(item, type);
+                    dropdown.appendChild(div);
+                });
+                dropdown.style.display = 'block';
+            } else {
+                dropdown.innerHTML = '<div class="p-2 text-sm text-gray-500">Tiada rekod dijumpai.</div>';
+                dropdown.style.display = 'block';
+            }
+        }
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.relative')) {
+                document.querySelectorAll('.autocomplete-dropdown').forEach(d => d.style.display = 'none');
+            }
+        });
+
+        function selectItem(item, type) {
+            let container;
+            if (type === 'student') {
+                selectedStudentsLaporan.push(item);
+                container = document.getElementById('student-chips-container');
+                document.getElementById('studentSearch').value = '';
+            } else if (type === 'teacher') {
+                selectedTeachersLaporan.push(item);
+                container = document.getElementById('teacher-chips-container');
+                document.getElementById('teacherSearch').value = '';
+            } else if (type === 'jawatStudent') {
+                selectedStudentsJawatan.push(item);
+                container = document.getElementById('jawat-student-chips-container');
+                document.getElementById('jawatStudentSearch').value = '';
+                updateJawatanTable(); // specific for Tab 4
+            }
+            
+            document.getElementById(`${type}-dropdown`).style.display = 'none';
+            renderChips(type, container);
+        }
+
+        function renderChips(type, container) {
+            // Remove existing chips
+            const existingChips = container.querySelectorAll('.chip');
+            existingChips.forEach(c => c.remove());
+
+            let list = [];
+            if (type === 'student') list = selectedStudentsLaporan;
+            else if (type === 'teacher') list = selectedTeachersLaporan;
+            else if (type === 'jawatStudent') list = selectedStudentsJawatan;
+
+            // Insert chips before the input field
+            const inputField = container.querySelector('input');
+            
+            list.forEach(item => {
+                const chip = document.createElement('div');
+                chip.className = 'chip';
+
+                let label = item.name;
+                if (item.class) label += ` (${item.class})`;
+
+                const labelSpan = document.createElement('span');
+                labelSpan.textContent = label;
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'chip-remove';
+                removeBtn.setAttribute('aria-label', 'Buang pilihan');
+                removeBtn.innerHTML = '<i class="fa-solid fa-times-circle"></i>';
+                removeBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    removeChip(item.id, type);
+                });
+
+                chip.appendChild(labelSpan);
+                chip.appendChild(removeBtn);
+                container.insertBefore(chip, inputField);
+            });
+        }
+
+        function removeChip(id, type) {
+            const idText = String(id);
+            let container;
+            if (type === 'student') {
+                selectedStudentsLaporan = selectedStudentsLaporan.filter(s => String(s.id) !== idText);
+                container = document.getElementById('student-chips-container');
+            } else if (type === 'teacher') {
+                selectedTeachersLaporan = selectedTeachersLaporan.filter(t => String(t.id) !== idText);
+                container = document.getElementById('teacher-chips-container');
+            } else if (type === 'jawatStudent') {
+                selectedStudentsJawatan = selectedStudentsJawatan.filter(s => String(s.id) !== idText);
+                container = document.getElementById('jawat-student-chips-container');
+                updateJawatanTable(); // specific for Tab 4
+            }
+            if (container) renderChips(type, container);
+        }
+
+        // ==========================================
+        // TAB 1: INPUT LAPORAN LOGICS
+        // ==========================================
+        function generateAISuggestions() {
+            const nama = document.getElementById('progName').value || "[Nama Program]";
+            const peringkat = document.getElementById('progLevel').value || "[Peringkat]";
+            const unit = document.getElementById('progUnit').value || "Unit Kokurikulum";
+
+            const obj = `1. Memperkasa penglibatan dan pendedahan murid dalam aktiviti ${unit} di peringkat ${peringkat}.
+2. Mencungkil bakat, potensi serta daya saing murid melalui ${nama}.
+3. Membina keyakinan diri, displin, dan semangat kerja berpasukan yang utuh.`;
+
+            const swot = `KEKUATAN (S):
+- Komitmen yang tinggi dan penglibatan aktif daripada murid-murid.
+- Sokongan padu daripada barisan pentadbir dan PIBG.
+
+KELEMAHAN (W):
+- Kekangan masa latihan yang terhad sebelum pertandingan.
+
+PELUANG (O):
+- Pendedahan ke pertandingan luar memberi pengalaman berharga kepada murid.
+
+ANCAMAN/CABARAN (T):
+- Persaingan sengit daripada peserta/sekolah lain yang lebih bersedia.`;
+
+            document.getElementById('progObj').value = obj;
+            document.getElementById('progSwot').value = swot;
+            showToast('Cadangan telah dijana!', 'success');
+        }
+
+        function previewImages() {
+            const fileInput = document.getElementById('progImages');
+            if (!fileInput || !fileInput.files) return;
+
+            const selectedFiles = Array.from(fileInput.files);
+            if (selectedFiles.length > 3) {
+                showToast('Sistem hanya akan mengambil 3 fail pertama sahaja untuk OPR.', 'error');
+            }
+            const files = selectedFiles.slice(0, 3);
+            uploadedImagesLaporan = [];
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const dataUrl = e.target.result;
+                    const base64Str = dataUrl.split(',')[1];
+
+                    uploadedImagesLaporan.push({
+                        name: file.name,
+                        mime: file.type,
+                        base64: base64Str,
+                        previewUrl: dataUrl
+                    });
+                    renderImagePreview();
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // Benarkan fail sama dipilih semula selepas dipadam
+            fileInput.value = '';
+        }
+
+        function renderImagePreview() {
+            const container = document.getElementById('image-preview-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            uploadedImagesLaporan.forEach((img, index) => {
+                const imgSrc = getImageSrc(img);
+                const div = document.createElement('div');
+                div.className = 'relative group w-32 h-24 border-2 border-gray-200 rounded-lg overflow-hidden flex items-center justify-center bg-gray-100 shadow-sm';
+                div.innerHTML = `
+                    <img src="${imgSrc}" class="w-full h-full object-cover">
+                    <button type="button" onclick="removeImage(${index})" class="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow hover:bg-red-700">
+                        <i class="fa-solid fa-times text-xs"></i>
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function removeImage(index) {
+            uploadedImagesLaporan.splice(index, 1);
+            renderImagePreview();
+        }
+
+        async function saveLaporan() {
+            const id = Date.now();
+            const startDate = document.getElementById('progDateStart').value;
+            const endDate = document.getElementById('progDateEnd').value;
+            const name = document.getElementById('progName').value.trim();
+            const level = document.getElementById('progLevel').value;
+            const unit = document.getElementById('progUnit').value;
+            const category = document.getElementById('progCategory').value;
+            const achievement = document.getElementById('progAchievement').value.trim();
+            const obj = document.getElementById('progObj').value.trim();
+            const swot = document.getElementById('progSwot').value.trim();
+            const preparedBy = document.getElementById('preparedBy').value.trim();
+            const preparedPosition = document.getElementById('preparedPosition').value.trim();
+
+            if (!startDate || !name || !level || !unit || !achievement || !preparedBy || !preparedPosition) {
+                showToast('Sila lengkapkan maklumat wajib program.', 'error');
+                return;
+            }
+            if (selectedStudentsLaporan.length === 0) {
+                showToast('Sila pilih sekurang-kurangnya seorang murid.', 'error');
+                return;
+            }
+            if (selectedTeachersLaporan.length === 0) {
+                showToast('Sila pilih sekurang-kurangnya seorang guru pengiring.', 'error');
+                return;
+            }
+
+            showLoader('Menyimpan laporan ke sistem dan memuat naik gambar...');
+
+            try {
+                const params = new URLSearchParams();
+                params.append('action', 'saveLaporan');
+                params.append('id', id);
+                params.append('startDate', startDate);
+                params.append('endDate', endDate);
+                params.append('name', name);
+                params.append('level', level);
+                params.append('unit', unit);
+                params.append('category', category);
+                params.append('achievement', achievement);
+                params.append('obj', obj);
+                params.append('swot', swot);
+                params.append('preparedBy', preparedBy);
+                params.append('preparedPosition', preparedPosition);
+                params.append('theme', 'rainbow-edu');
+                params.append('namaGuruSediakanLaporan', preparedBy);
+                params.append('jawatanGuru', preparedPosition);
+                params.append('students', JSON.stringify(selectedStudentsLaporan));
+                params.append('teachers', JSON.stringify(selectedTeachersLaporan));
+
+                const newImages = uploadedImagesLaporan.filter(img => img && img.base64);
+                const existingImageUrls = uploadedImagesLaporan
+                    .filter(img => typeof img === 'string')
+                    .map(img => img);
+
+                params.append('newImages', JSON.stringify(newImages));
+                params.append('existingImages', JSON.stringify(existingImageUrls));
+
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: params
+                });
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    showToast('Laporan berjaya disimpan ke pangkalan data!');
+
+                    document.getElementById('form-laporan').reset();
+                    selectedStudentsLaporan = [];
+                    selectedTeachersLaporan = [];
+                    uploadedImagesLaporan = [];
+                    renderChips('student', document.getElementById('student-chips-container'));
+                    renderChips('teacher', document.getElementById('teacher-chips-container'));
+                    renderImagePreview();
+
+                    await fetchInitialData(false);
+                    switchTab('tab-2');
+                } else {
+                    showToast('Ralat semasa menyimpan: ' + (result.message || 'Tidak diketahui'), 'error');
+                }
+            } catch (error) {
+                console.error('Save Error:', error);
+                showToast('Ralat sistem. Tidak dapat berhubung dengan pelayan.', 'error');
+            } finally {
+                hideLoader();
+            }
+        }
+
+        // ==========================================
+        // TAB 2: REKOD PROGRAM LOGICS
+        // ==========================================
+        function renderReportTable() {
+            const tbody = document.getElementById('report-table-body');
+            const searchName = document.getElementById('filterMurid').value.toLowerCase();
+            const fKelas = document.getElementById('filterKelas').value;
+            const fPeringkat = document.getElementById('filterPeringkat').value;
+            const fUnit = document.getElementById('filterUnit').value;
+
+            tbody.innerHTML = '';
+            let rowCount = 0;
+
+            // Flatten data: One row per student per program
+            reportsData.forEach(rep => {
+                
+                // apply program level filters first
+                if (fPeringkat && rep.level !== fPeringkat) return;
+                if (fUnit && rep.unit !== fUnit) return;
+
+                const studentRows = (rep.students && rep.students.length > 0) ? rep.students : [{ name: '-', class: '' }];
+
+                studentRows.forEach(stu => {
+                    const studentName = String(stu.name || '-');
+                    const studentClass = String(stu.class || '');
+
+                    // apply student level filters
+                    if (searchName && !studentName.toLowerCase().includes(searchName)) return;
+                    if (fKelas && studentClass !== fKelas) return;
+
+                    rowCount++;
+                    const tr = document.createElement('tr');
+                    tr.className = 'bg-white border-b hover:bg-gray-50';
+                    tr.innerHTML = `
+                        <td class="py-3 px-4 font-medium whitespace-nowrap">${formatDate(rep.dateStart)}</td>
+                        <td class="py-3 px-4 font-bold text-gray-900">${studentName}</td>
+                        <td class="py-3 px-4">${studentClass || '-'}</td>
+                        <td class="py-3 px-4 text-blue-700 font-medium">${rep.name}</td>
+                        <td class="py-3 px-4">
+                            <span class="bg-blue-100 text-blue-800 text-xs font-semibold mr-2 px-2.5 py-0.5 rounded">${rep.level}</span><br>
+                            <span class="text-xs text-gray-500">${rep.unit}</span>
+                        </td>
+                        <td class="py-3 px-4">${rep.category}</td>
+                        <td class="py-3 px-4 font-semibold">${rep.achievement}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+
+            if (rowCount === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-gray-500">Tiada rekod dijumpai berdasarkan carian/tapisan.</td></tr>`;
+            }
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return "-";
+            const raw = String(dateString).trim();
+
+            // ISO: 2026-08-19 / 2026-08-19T...
+            let match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
+            let d;
+            if (match) {
+                d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+            } else {
+                // Format Malaysia yang lazim daripada Google Sheet: 19/08/2026 atau 19-08-2026
+                match = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:[T\s].*)?$/);
+                if (match) {
+                    d = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+                } else {
+                    const parsed = new Date(raw);
+                    if (!Number.isNaN(parsed.getTime())) d = parsed;
+                }
+            }
+
+            if (!d || Number.isNaN(d.getTime())) return raw;
+            return d.toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        // ==========================================
+        // TAB 3: ONE PAGE REPORT LOGICS
+        // ==========================================
+
+        let activeOPRReportId = null;
+        const OPR_THEME_NAMES = {
+            'rainbow-edu': 'Rainbow Edu',
+            'modern-corporate-edu': 'Modern Corporate Edu',
+            'fun-learning-pastel': 'Fun Learning Pastel',
+            'achievement-magazine': 'Achievement Magazine'
+        };
+
+        function escapeHTML(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function reportDateText(rep) {
+            let dateStr = formatDate(rep.dateStart);
+            if (rep.dateEnd && rep.dateEnd !== rep.dateStart) dateStr += ` hingga ${formatDate(rep.dateEnd)}`;
+            return dateStr || '-';
+        }
+
+        function objectiveItems(value) {
+            const raw = String(value || '').trim();
+            if (!raw) return ['Tiada maklumat objektif dinyatakan.'];
+            return raw
+                .replace(/\r\n?/g, '\n')
+                .replace(/\s+(?=\d+[.)]\s+)/g, '\n')
+                .split(/\n+/)
+                .map(x => x.replace(/^\s*\d+[.)]\s*/, '').trim())
+                .filter(Boolean);
+        }
+
+        function cleanSWOTLines(text) {
+            return String(text || '')
+                .split(/\n+/)
+                .map(x => x.replace(/^\s*[-•*]\s*/, '').trim())
+                .filter(Boolean);
+        }
+
+        function parseSWOT(value) {
+            const raw = String(value || '').replace(/\r\n?/g, '\n').trim();
+            const out = { S: [], W: [], O: [], T: [] };
+            if (!raw) return out;
+            const marker = /(KEKUATAN|STRENGTHS?|KELEMAHAN|WEAKNESSES?|PELUANG|OPPORTUNITIES|ANCAMAN(?:\/CABARAN)?|CABARAN|THREATS?)\s*(?:\([SWOT]\))?\s*:?/ig;
+            const matches = [...raw.matchAll(marker)];
+            if (!matches.length) {
+                out.S = cleanSWOTLines(raw);
+                return out;
+            }
+            matches.forEach((m, idx) => {
+                const label = m[1].toUpperCase();
+                const start = m.index + m[0].length;
+                const end = idx + 1 < matches.length ? matches[idx + 1].index : raw.length;
+                const body = raw.slice(start, end).trim();
+                let key = 'S';
+                if (label.startsWith('KELEMAHAN') || label.startsWith('WEAK')) key = 'W';
+                else if (label.startsWith('PELUANG') || label.startsWith('OPPORT')) key = 'O';
+                else if (label.startsWith('ANCAMAN') || label.startsWith('CABARAN') || label.startsWith('THREAT')) key = 'T';
+                out[key] = cleanSWOTLines(body);
+            });
+            return out;
+        }
+
+        function renderBulletList(items, emptyText = '—') {
+            const list = (items || []).filter(Boolean);
+            if (!list.length) return `<li>${escapeHTML(emptyText)}</li>`;
+            return list.map(x => `<li>${escapeHTML(x)}</li>`).join('');
+        }
+
+        function renderStudents(rep) {
+            const list = rep.students || [];
+            if (!list.length) return '<li>Tiada murid direkodkan.</li>';
+            return list.map(s => `<li>${escapeHTML(s.name)}${s.class ? ` <span style="opacity:.72">(${escapeHTML(s.class)})</span>` : ''}</li>`).join('');
+        }
+
+        function renderTeachers(rep) {
+            const list = rep.teachers || [];
+            if (!list.length) return '<li>Tiada guru direkodkan.</li>';
+            return list.map(t => `<li>${escapeHTML(t.name)}</li>`).join('');
+        }
+
+        function renderGallery(rep) {
+            const images = (rep.images || []).slice(0, 3);
+            const boxes = [];
+            for (let i = 0; i < 3; i++) {
+                if (images[i]) {
+                    const originalSrc = getImageSrc(images[i]);
+                    const displaySrc = getDirectImageSrc(images[i]);
+                    const fileId = extractDriveFileIdClient(originalSrc);
+                    const driveAttrs = fileId
+                        ? ` data-drive-file-id="${escapeHTML(fileId)}" data-original-src="${escapeHTML(originalSrc)}" onerror="oprImageFallback(this)"`
+                        : '';
+                    boxes.push(`<div class="opr4-photo"><img src="${escapeHTML(displaySrc)}"${driveAttrs} alt="Gambar program ${i + 1}"></div>`);
+                } else {
+                    boxes.push('<div class="opr4-photo"><div class="opr4-photo-empty"><span>Tiada Gambar</span></div></div>');
+                }
+            }
+            return boxes.join('');
+        }
+
+        function swotGridHTML(swot) {
+            return `
+                <div class="opr4-swot-card"><div class="opr4-swot-title"><span class="opr4-swot-letter swot-s">S</span><span>Kekuatan</span></div><ul class="opr4-swot-list">${renderBulletList(swot.S)}</ul></div>
+                <div class="opr4-swot-card"><div class="opr4-swot-title"><span class="opr4-swot-letter swot-w">W</span><span>Kelemahan</span></div><ul class="opr4-swot-list">${renderBulletList(swot.W)}</ul></div>
+                <div class="opr4-swot-card"><div class="opr4-swot-title"><span class="opr4-swot-letter swot-o">O</span><span>Peluang</span></div><ul class="opr4-swot-list">${renderBulletList(swot.O)}</ul></div>
+                <div class="opr4-swot-card"><div class="opr4-swot-title"><span class="opr4-swot-letter swot-t">T</span><span>Ancaman / Cabaran</span></div><ul class="opr4-swot-list">${renderBulletList(swot.T)}</ul></div>`;
+        }
+
+        function commonMetaHTML(rep) {
+            return `<div class="opr4-meta">
+                <div class="opr4-meta-card"><span class="opr4-meta-icon"><i class="fa-regular fa-calendar-days"></i></span><span><span class="opr4-meta-label">Tarikh</span><span class="opr4-meta-value">${escapeHTML(reportDateText(rep))}</span></span></div>
+                <div class="opr4-meta-card"><span class="opr4-meta-icon"><i class="fa-solid fa-chart-simple"></i></span><span><span class="opr4-meta-label">Peringkat</span><span class="opr4-meta-value">${escapeHTML(rep.level || '-')}</span></span></div>
+                <div class="opr4-meta-card"><span class="opr4-meta-icon"><i class="fa-solid fa-trophy"></i></span><span><span class="opr4-meta-label">Pencapaian</span><span class="opr4-meta-value">${escapeHTML(rep.achievement || '-')}</span></span></div>
+            </div>`;
+        }
+
+        function commonSectionsHTML(rep, swot) {
+            return `
+                <section class="opr4-section">
+                    <div class="opr4-section-head"><i class="fa-solid fa-bullseye"></i> Objektif Program</div>
+                    <div class="opr4-box"><ol class="opr4-objectives">${objectiveItems(rep.objective).map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ol></div>
+                </section>
+                <section class="opr4-section">
+                    <div class="opr4-section-head"><i class="fa-solid fa-chart-column"></i> Analisis SWOT</div>
+                    <div class="opr4-swot">${swotGridHTML(swot)}</div>
+                </section>
+                <section class="opr4-section opr4-people">
+                    <div><div class="opr4-section-head"><i class="fa-solid fa-people-group"></i> Senarai Murid Terlibat</div><div class="opr4-box"><ol class="opr4-list students">${renderStudents(rep)}</ol></div></div>
+                    <div><div class="opr4-section-head"><i class="fa-solid fa-user-tie"></i> Guru Pengiring</div><div class="opr4-box"><ul class="opr4-list">${renderTeachers(rep)}</ul></div></div>
+                </section>
+                <section class="opr4-section">
+                    <div class="opr4-section-head"><i class="fa-solid fa-camera"></i> Galeri Gambar</div>
+                    <div class="opr4-box"><div class="opr4-gallery">${renderGallery(rep)}</div></div>
+                </section>
+                <div class="opr4-signatures">
+                    <div><div>Disediakan Oleh,</div><div class="opr4-sign-line"></div><div class="opr4-sign-role">${escapeHTML(rep.preparedPosition || 'Guru Penasihat / Pengiring')}</div><div class="opr4-prepared-name">${escapeHTML(rep.preparedBy || '')}</div></div>
+                    <div><div>Disahkan Oleh,</div><div class="opr4-sign-line"></div><div class="opr4-sign-role">Guru Besar / Pengetua</div></div>
+                </div>`;
+        }
+
+        function rainbowTemplate(rep) {
+            const swot = parseSWOT(rep.swot);
+            return `<div class="opr4-page">
+                <header class="opr4-hero"><img class="opr4-logo" src="${SCHOOL_LOGO}" alt="Lencana Sekolah"><div class="opr4-school">${escapeHTML(SCHOOL_NAME)}</div><div class="opr4-theme-label">One Page Report • Kokurikulum</div><h1 class="opr4-title">${escapeHTML(rep.name)}</h1><i class="fa-solid fa-paper-plane opr4-deco-plane"></i></header>
+                ${commonMetaHTML(rep)}
+                ${commonSectionsHTML(rep, swot)}
+                <div class="rainbow-footer"></div>
+            </div>`;
+        }
+
+        function corporateTemplate(rep) {
+            const swot = parseSWOT(rep.swot);
+            return `<div class="opr4-page">
+                <header class="opr4-hero"><div class="opr4-theme-label">One Page Report • PAJSK</div><h1 class="opr4-title">${escapeHTML(rep.name)}</h1><div class="opr4-school">${escapeHTML(SCHOOL_NAME)}</div><img class="opr4-logo" src="${SCHOOL_LOGO}" alt="Lencana Sekolah"><i class="fa-solid fa-paper-plane opr4-deco-plane"></i></header>
+                ${commonMetaHTML(rep)}
+                ${commonSectionsHTML(rep, swot)}
+                <div class="corporate-footer"></div>
+            </div>`;
+        }
+
+        function pastelTemplate(rep) {
+            const swot = parseSWOT(rep.swot);
+            return `<div class="opr4-page">
+                <header class="opr4-hero"><img class="opr4-logo" src="${SCHOOL_LOGO}" alt="Lencana Sekolah"><div class="opr4-school">${escapeHTML(SCHOOL_NAME)}</div><div class="opr4-theme-label">Belajar • Berani • Berprestasi</div><h1 class="opr4-title">${escapeHTML(rep.name)}</h1><i class="fa-solid fa-paper-plane opr4-deco-plane"></i></header>
+                ${commonMetaHTML(rep)}
+                ${commonSectionsHTML(rep, swot)}
+                <div class="pastel-footer"></div>
+            </div>`;
+        }
+
+        function magazineTemplate(rep) {
+            const swot = parseSWOT(rep.swot);
+            return `<div class="opr4-page">
+                <header class="opr4-hero"><div class="opr4-theme-label">Achievement Report • Kokurikulum</div><h1 class="opr4-title">${escapeHTML(rep.name)}</h1><div class="opr4-school">${escapeHTML(SCHOOL_NAME)}</div><img class="opr4-logo" src="${SCHOOL_LOGO}" alt="Lencana Sekolah"><i class="fa-solid fa-paper-plane opr4-deco-plane"></i><div class="mag-achievement"><i class="fa-solid fa-trophy"></i><span>${escapeHTML(rep.achievement || 'Pencapaian')}</span></div></header>
+                <div class="mag-content">
+                    ${commonMetaHTML(rep)}
+                    ${commonSectionsHTML(rep, swot)}
+                </div>
+            </div>`;
+        }
+
+        function getOPRTemplateHTML(rep, theme) {
+            if (theme === 'modern-corporate-edu') return corporateTemplate(rep);
+            if (theme === 'fun-learning-pastel') return pastelTemplate(rep);
+            if (theme === 'achievement-magazine') return magazineTemplate(rep);
+            return rainbowTemplate(rep);
+        }
+
+        function getCompactClass(rep) {
+            const totalText = [rep.name, rep.achievement, rep.objective, rep.swot, rep.preparedBy, rep.preparedPosition]
+                .join(' ').length + (rep.students || []).length * 32 + (rep.teachers || []).length * 28;
+            if (totalText > 4300 || (rep.students || []).length > 42) return 'ultra-compact';
+            if (totalText > 2700 || (rep.students || []).length > 26) return 'compact';
+            return '';
+        }
+
+        function renderLiveOPR(rep) {
+            const sheet = document.getElementById('opr-live-sheet');
+            if (!sheet || !rep) return;
+            const theme = OPR_THEME_NAMES[rep.theme] ? rep.theme : 'rainbow-edu';
+            sheet.className = `opr-live-sheet theme-${theme} ${getCompactClass(rep)}`.trim();
+            sheet.innerHTML = getOPRTemplateHTML(rep, theme);
+            const themeSelect = document.getElementById('oprThemeSelect');
+            if (themeSelect) themeSelect.value = theme;
+            // Tukar gambar Drive kepada data-URI melalui Apps Script supaya stabil untuk pratonton/PDF.
+            requestAnimationFrame(() => hydrateOPRDriveImages(sheet));
+        }
+
+        function selectOPRReport(reportId, shouldScroll = true) {
+            const rep = reportsData.find(r => String(r.id) === String(reportId));
+            if (!rep) return;
+            activeOPRReportId = rep.id;
+            rep.theme = OPR_THEME_NAMES[rep.theme] ? rep.theme : 'rainbow-edu';
+            renderLiveOPR(rep);
+            renderOPRCards();
+            if (shouldScroll) document.getElementById('opr-live-sheet')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function openOPRModal(reportId) { selectOPRReport(reportId, true); }
+        function closeOPRModal() { /* Live preview mode: tiada modal untuk ditutup. */ }
+
+        async function changeOPRTheme(theme) {
+            if (!OPR_THEME_NAMES[theme]) theme = 'rainbow-edu';
+            if (!activeOPRReportId) {
+                const latest = [...reportsData].reverse()[0];
+                if (latest) selectOPRReport(latest.id, false);
+                else return;
+            }
+            const rep = reportsData.find(r => String(r.id) === String(activeOPRReportId));
+            if (!rep) return;
+            rep.theme = theme;
+            renderLiveOPR(rep);
+            renderOPRCards();
+
+            try {
+                const params = new URLSearchParams();
+                params.append('action', 'updateLaporanTheme');
+                params.append('id', rep.id);
+                params.append('theme', theme);
+                const response = await fetch(SCRIPT_URL, { method:'POST', body:params });
+                const result = await response.json();
+                if (result.status !== 'success') throw new Error(result.message || 'Tema tidak dapat disimpan.');
+                showToast(`Tema ${OPR_THEME_NAMES[theme]} disimpan bersama rekod OPR.`);
+            } catch (error) {
+                console.error('Theme Save Error:', error);
+                showToast('Pratonton tema berubah, tetapi pilihan tema gagal disimpan ke Google Sheet: ' + error.message, 'error');
+            }
+        }
+
+        function renderOPRCards() {
+            const container = document.getElementById('opr-cards-container');
+            if (!container) return;
+            container.innerHTML = '';
+            if (reportsData.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-8 text-gray-500 italic">Tiada laporan tersedia. Sila isi maklumat laporan di Tab Input Laporan.</div>`;
+                const sheet = document.getElementById('opr-live-sheet');
+                if (sheet) sheet.innerHTML = '<div class="flex items-center justify-center min-h-[297mm] text-gray-400">Tiada rekod OPR.</div>';
+                return;
+            }
+            const sortedReports = [...reportsData].reverse();
+            if (!activeOPRReportId || !reportsData.some(r => String(r.id) === String(activeOPRReportId))) {
+                activeOPRReportId = sortedReports[0].id;
+            }
+            sortedReports.forEach(rep => {
+                rep.theme = OPR_THEME_NAMES[rep.theme] ? rep.theme : 'rainbow-edu';
+                const active = String(rep.id) === String(activeOPRReportId);
+                const coverImg = rep.images && rep.images.length ? getImageSrc(rep.images[0]) : 'https://placehold.co/400x200/e2e8f0/475569?text=Tiada+Gambar';
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `text-left bg-white border rounded-xl shadow-sm hover:shadow-md transition p-4 ${active ? 'border-blue-600 ring-2 ring-blue-100' : 'border-gray-200'}`;
+                card.onclick = () => selectOPRReport(rep.id, true);
+                card.innerHTML = `<div class="h-24 rounded-lg overflow-hidden bg-gray-100 border mb-3"><img src="${escapeHTML(coverImg)}" class="w-full h-full object-cover"></div>
+                    <div class="flex items-center justify-between gap-2 mb-2"><span class="text-xs font-semibold px-2 py-1 rounded-full bg-blue-50 text-blue-700">${escapeHTML(rep.level || '-')}</span><span class="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-1 rounded-full">${escapeHTML(OPR_THEME_NAMES[rep.theme])}</span></div>
+                    <div class="font-bold text-gray-900 leading-tight">${escapeHTML(rep.name || 'Tanpa Tajuk')}</div>
+                    <div class="text-xs text-gray-500 mt-1">${escapeHTML(reportDateText(rep))} • ${escapeHTML(rep.achievement || '-')}</div>`;
+                container.appendChild(card);
+            });
+            const active = reportsData.find(r => String(r.id) === String(activeOPRReportId));
+            if (active) renderLiveOPR(active);
+        }
+
+        function renderObjectiveWithSpacing(elementId, value) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.innerHTML = objectiveItems(value).map((item, idx) => `<span class="opr-objective-item">${idx + 1}. ${escapeHTML(item)}</span>`).join('');
+        }
+
+        async function printReport() {
+            const source = document.getElementById('opr-live-sheet');
+            if (!source || !activeOPRReportId) {
+                showToast('Sila pilih rekod OPR dahulu.', 'error');
+                return;
+            }
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                showToast('Pop-up cetakan disekat. Sila benarkan pop-up pada browser.', 'error');
+                return;
+            }
+            await hydrateOPRDriveImages(source);
+            const themeStyles = document.getElementById('opr-theme-styles')?.textContent || '';
+            printWindow.document.write(`<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OPR - ${escapeHTML(reportsData.find(r=>String(r.id)===String(activeOPRReportId))?.name || 'Laporan')}</title><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"><style>body{margin:0;background:#fff;font-family:Inter,Arial,sans-serif}.opr-live-sheet{box-shadow:none!important;margin:0!important}${themeStyles}@page{size:A4 portrait;margin:0}@media print{html,body{margin:0!important;padding:0!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}</style></head><body>${source.outerHTML}<script>window.onload=()=>setTimeout(()=>window.print(),350);<\/script></body></html>`);
+            printWindow.document.close();
+        }
+
+        async function downloadPDF() {
+            const element = document.getElementById('opr-live-sheet');
+            const rep = reportsData.find(r => String(r.id) === String(activeOPRReportId));
+            if (!element || !rep) {
+                showToast('Sila pilih rekod OPR dahulu.', 'error');
+                return;
+            }
+            await hydrateOPRDriveImages(element);
+            const safeName = (rep.name || 'Laporan_OPR').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
+            const oldShadow = element.style.boxShadow;
+            element.style.boxShadow = 'none';
+            html2pdf().set({
+                margin:[0,0,0,0],
+                filename:`OPR_${safeName}_${rep.theme || 'rainbow-edu'}.pdf`,
+                image:{type:'jpeg',quality:.98},
+                html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff'},
+                jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+                pagebreak:{mode:['css','legacy']}
+            }).from(element).save().then(() => { element.style.boxShadow = oldShadow; }).catch(err => {
+                element.style.boxShadow = oldShadow;
+                console.error(err);
+                showToast('PDF gagal dijana. Cuba gunakan fungsi Cetak A4.', 'error');
+            });
+        }
+
+        // ==========================================
+        // TAB 4: INPUT JAWATAN LOGICS
+        // ==========================================
+        function updateJawatanTable() {
+            const tbody = document.getElementById('jawat-table-body');
+            tbody.innerHTML = '';
+
+            if (selectedStudentsJawatan.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-gray-500 italic">Sila pilih murid di atas terlebih dahulu.</td></tr>`;
+                return;
+            }
+
+            const standardPositions = [
+                "PENGERUSI", "NAIB PENGERUSI", "SETIAUSAHA", "NAIB SETIAUSAHA", 
+                "BENDAHARI", "NAIB BENDAHARI", "AHLI JAWATANKUASA", "AHLI BIASA"
+            ];
+
+            selectedStudentsJawatan.forEach((stu, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'bg-white border-b';
+                
+                // Build standard options
+                let optionsHtml = `<option value="" disabled selected>Pilih Jawatan</option>`;
+                standardPositions.forEach(p => {
+                    optionsHtml += `<option value="${p}">${p}</option>`;
+                });
+                optionsHtml += `<option value="Lain-lain">Lain-lain (Taip)</option>`;
+
+                tr.innerHTML = `
+                    <td class="py-2 px-4 text-center font-medium">${index + 1}</td>
+                    <td class="py-2 px-4 font-bold">${stu.name}</td>
+                    <td class="py-2 px-4">${stu.class}</td>
+                    <td class="py-2 px-4">
+                        <div class="flex flex-col gap-2">
+                            <select id="sel_jawat_${stu.id}" onchange="handleLainLain('${stu.id}')" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded focus:ring-blue-500 focus:border-blue-500 block w-full p-2">
+                                ${optionsHtml}
+                            </select>
+                            <input type="text" id="inp_jawat_${stu.id}" placeholder="Taip jawatan..." class="hidden bg-white border border-blue-400 text-gray-900 text-sm rounded focus:ring-blue-500 focus:border-blue-500 w-full p-2">
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function handleLainLain(stuId) {
+            const select = document.getElementById(`sel_jawat_${stuId}`);
+            const input = document.getElementById(`inp_jawat_${stuId}`);
+            if (select.value === "Lain-lain") {
+                input.classList.remove('hidden');
+                input.focus();
+            } else {
+                input.classList.add('hidden');
+            }
+        }
+
+        async function saveJawatan() {
+            const unit = document.getElementById('jawatUnit').value;
+            const pecahanUnit = document.getElementById('jawatPecahanUnit').value;
+            const sesi = document.getElementById('jawatSesi').value;
+
+            if (!unit) {
+                showToast('Sila pilih Unit Kokurikulum.', 'error');
+                return;
+            }
+            if (!pecahanUnit) {
+                showToast('Sila pilih Pecahan Unit.', 'error');
+                return;
+            }
+            if (!sesi) {
+                showToast('Sila masukkan Tahun/Sesi.', 'error');
+                return;
+            }
+            if (selectedStudentsJawatan.length === 0) {
+                showToast('Sila pilih sekurang-kurangnya seorang murid.', 'error');
+                return;
+            }
+
+            let payloadRecords = [];
+            let adaJawatanKosong = false;
+
+            selectedStudentsJawatan.forEach(stu => {
+                const select = document.getElementById(`sel_jawat_${stu.id}`);
+                const input = document.getElementById(`inp_jawat_${stu.id}`);
+
+                let finalJawatan = select ? select.value : '';
+                if (finalJawatan === 'Lain-lain') {
+                    finalJawatan = input ? input.value.trim().toUpperCase() : '';
+                }
+
+                if (!finalJawatan) adaJawatanKosong = true;
+
+                payloadRecords.push({
+                    studentId: stu.id,
+                    studentName: stu.name,
+                    studentClass: stu.class,
+                    name: stu.name,
+                    class: stu.class,
+                    unit: unit,
+                    pecahanUnit: pecahanUnit,
+                    jawatan: finalJawatan,
+                    sesi: sesi,
+                    timestamp: Date.now()
+                });
+            });
+
+            if (adaJawatanKosong) {
+                showToast('Sila lengkapkan jawatan untuk semua murid yang dipilih.', 'error');
+                return;
+            }
+
+            showLoader('Menyimpan rekod jawatan ke sistem...');
+
+            try {
+                const params = new URLSearchParams();
+                params.append('action', 'saveJawatan');
+                params.append('records', JSON.stringify(payloadRecords));
+
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: params
+                });
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    showToast('Rekod jawatan berjaya disimpan!');
+
+                    selectedStudentsJawatan = [];
+                    renderChips('jawatStudent', document.getElementById('jawat-student-chips-container'));
+                    updateJawatanTable();
+                    document.getElementById('jawatUnit').value = '';
+                    handleJawatUnitChange();
+
+                    await fetchInitialData(false);
+                    switchTab('tab-5');
+                } else {
+                    showToast('Ralat semasa menyimpan jawatan: ' + (result.message || 'Tidak diketahui'), 'error');
+                }
+            } catch (error) {
+                console.error('Save Jawatan Error:', error);
+                showToast('Ralat sistem. Tidak dapat berhubung dengan pelayan.', 'error');
+            } finally {
+                hideLoader();
+            }
+        }
+
+        function updateSesiDropdown() {
+            const sesiFilter = document.getElementById('filterJawatSesi');
+            const currentVal = sesiFilter.value;
+            // Dapatkan senarai sesi yang unik (tanpa berulang) dari data jawatan sedia ada
+            const uniqueSesi = [...new Set(positionsData.map(p => p.sesi))].sort().reverse();
+            
+            sesiFilter.innerHTML = '<option value="">Semua Sesi</option>';
+            uniqueSesi.forEach(s => {
+                let opt = document.createElement('option');
+                opt.value = s;
+                opt.innerHTML = s;
+                sesiFilter.appendChild(opt);
+            });
+            // Kekalkan pilihan lama sekiranya ada
+            sesiFilter.value = currentVal; 
+        }
+
+        // ==========================================
+        // TAB 5: REKOD JAWATAN LOGICS
+        // ==========================================
+        function renderJawatTable() {
+            const tbody = document.getElementById('rekod-jawat-table-body');
+            const searchName = document.getElementById('filterJawatMurid').value.toLowerCase();
+            const fUnit = document.getElementById('filterJawatUnit').value;
+            const fKelas = document.getElementById('filterJawatKelas').value;
+            const fSesi = document.getElementById('filterJawatSesi').value;
+
+            tbody.innerHTML = '';
+            let rowCount = 0;
+
+            // Sort by latest added
+            const sortedPositions = [...positionsData].sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            sortedPositions.forEach(pos => {
+                const studentName = pos.studentName || pos.name || '';
+                const studentClass = pos.studentClass || pos.class || '';
+                const unit = pos.unit || '';
+                const pecahanUnit = pos.pecahanUnit || pos.pecahan || pos.subUnit || '';
+                const jawatan = pos.jawatan || '';
+                const sesi = pos.sesi || '';
+
+                // Proses tapisan bersyarat
+                if (searchName && !studentName.toLowerCase().includes(searchName)) return;
+                if (fUnit && unit !== fUnit) return;
+                if (fKelas && studentClass !== fKelas) return;
+                if (fSesi && sesi !== fSesi) return;
+
+                rowCount++;
+                const tr = document.createElement('tr');
+                tr.className = 'bg-white border-b hover:bg-gray-50';
+
+                let colorClass = "bg-gray-100 text-gray-800";
+                if(jawatan.includes("PENGERUSI")) colorClass = "bg-purple-100 text-purple-800";
+                else if(jawatan.includes("SETIAUSAHA") || jawatan.includes("BENDAHARI")) colorClass = "bg-blue-100 text-blue-800";
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-bold text-gray-900">${studentName || '-'}</td>
+                    <td class="py-3 px-4">${studentClass || '-'}</td>
+                    <td class="py-3 px-4">
+                        <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">
+                            ${unit || '-'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="text-sm text-gray-700 font-medium">
+                            ${pecahanUnit || '-'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-semibold">
+                        <span class="${colorClass} text-xs px-2 py-1 rounded border">${jawatan || '-'}</span>
+                    </td>
+                    <td class="py-3 px-4">${sesi || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (rowCount === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-gray-500">Tiada rekod jawatan dijumpai.</td></tr>`;
+            }
+        }
+
+
+        function escapePrintHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+
+        function getFilteredProgramRecords() {
+            const searchName = (document.getElementById('filterMurid')?.value || '').toLowerCase();
+            const fKelas = document.getElementById('filterKelas')?.value || '';
+            const fPeringkat = document.getElementById('filterPeringkat')?.value || '';
+            const fUnit = document.getElementById('filterUnit')?.value || '';
+            const records = [];
+
+            reportsData.forEach(rep => {
+                if (fPeringkat && rep.level !== fPeringkat) return;
+                if (fUnit && rep.unit !== fUnit) return;
+
+                const studentRows = (rep.students && rep.students.length > 0)
+                    ? rep.students
+                    : [{ name: '-', class: '' }];
+
+                studentRows.forEach(stu => {
+                    const studentName = String(stu.name || '-');
+                    const studentClass = String(stu.class || '');
+
+                    if (searchName && !studentName.toLowerCase().includes(searchName)) return;
+                    if (fKelas && studentClass !== fKelas) return;
+
+                    records.push({
+                        date: formatDate(rep.dateStart),
+                        studentName,
+                        studentClass,
+                        programName: rep.name || '',
+                        level: rep.level || '',
+                        unit: rep.unit || '',
+                        category: rep.category || '',
+                        achievement: rep.achievement || ''
+                    });
+                });
+            });
+
+            return records;
+        }
+
+        function printRekodProgram() {
+            renderReportTable();
+
+            const records = getFilteredProgramRecords();
+            const filterNama = document.getElementById('filterMurid')?.value || 'Semua';
+            const filterKelas = document.getElementById('filterKelas')?.value || 'Semua Kelas';
+            const filterPeringkat = document.getElementById('filterPeringkat')?.value || 'Semua Peringkat';
+            const filterUnit = document.getElementById('filterUnit')?.value || 'Semua Unit';
+            const today = new Date().toLocaleDateString('ms-MY', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            });
+
+            const rowsHtml = records.length
+                ? records.map((rec, index) => `
+                    <tr>
+                        <td class="center">${index + 1}</td>
+                        <td class="center">${escapePrintHtml(rec.date || '-')}</td>
+                        <td>${escapePrintHtml(rec.studentName || '-')}</td>
+                        <td class="center">${escapePrintHtml(rec.studentClass || '-')}</td>
+                        <td>${escapePrintHtml(rec.programName || '-')}</td>
+                        <td class="center">${escapePrintHtml(rec.level || '-')}</td>
+                        <td>${escapePrintHtml(rec.unit || '-')}</td>
+                        <td class="center">${escapePrintHtml(rec.category || '-')}</td>
+                        <td>${escapePrintHtml(rec.achievement || '-')}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="9" class="empty">Tiada rekod program dijumpai berdasarkan tapisan semasa.</td></tr>`;
+
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                showToast('Pop-up cetakan disekat. Sila benarkan pop-up pada browser.', 'error');
+                return;
+            }
+
+            printWindow.document.open();
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="ms">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>Cetak Rekod Program PAJSK</title>
+                    <style>
+                        @page { size: A4 landscape; margin: 10mm; }
+                        * { box-sizing: border-box; }
+                        body {
+                            font-family: Arial, sans-serif;
+                            color: #111827;
+                            margin: 0;
+                            background: #ffffff;
+                            font-size: 10px;
+                        }
+                        .page { width: 100%; background: white; }
+                        .header {
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 14px;
+                            border-bottom: 3px solid #1e3a8a;
+                            padding-bottom: 9px;
+                            margin-bottom: 10px;
+                            text-align: center;
+                        }
+                        .header img {
+                            width: 58px;
+                            height: 58px;
+                            object-fit: contain;
+                        }
+                        .header h1 {
+                            margin: 0;
+                            font-size: 17px;
+                            letter-spacing: .3px;
+                            text-transform: uppercase;
+                        }
+                        .header h2 {
+                            margin: 3px 0 0;
+                            font-size: 13px;
+                            text-transform: uppercase;
+                        }
+                        .meta {
+                            display: grid;
+                            grid-template-columns: repeat(5, 1fr);
+                            gap: 5px;
+                            margin-bottom: 9px;
+                            font-size: 9px;
+                        }
+                        .meta div {
+                            border: 1px solid #cbd5e1;
+                            padding: 5px 6px;
+                            border-radius: 4px;
+                        }
+                        .meta strong {
+                            display: block;
+                            font-size: 8px;
+                            text-transform: uppercase;
+                            color: #475569;
+                            margin-bottom: 2px;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            table-layout: fixed;
+                        }
+                        th, td {
+                            border: 1px solid #64748b;
+                            padding: 5px 4px;
+                            vertical-align: top;
+                            word-break: break-word;
+                        }
+                        th {
+                            background: #dbeafe;
+                            text-transform: uppercase;
+                            text-align: center;
+                            font-size: 8.5px;
+                        }
+                        td { font-size: 9px; line-height: 1.25; }
+                        .center { text-align: center; }
+                        .empty { text-align: center; padding: 16px; color: #6b7280; }
+                        @media print {
+                            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                            thead { display: table-header-group; }
+                            tr { page-break-inside: avoid; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="page">
+                        <div class="header">
+                            <img src="https://iili.io/oAAgEbt.md.png" alt="Lencana Sekolah">
+                            <div>
+                                <h1>Rekod Program & Penglibatan Murid PAJSK</h1>
+                                <h2>SEKOLAH KEBANGSAAN ST. MARY TOWN</h2>
+                            </div>
+                        </div>
+
+                        <div class="meta">
+                            <div><strong>Nama Murid</strong>${escapePrintHtml(filterNama || 'Semua')}</div>
+                            <div><strong>Kelas</strong>${escapePrintHtml(filterKelas)}</div>
+                            <div><strong>Peringkat</strong>${escapePrintHtml(filterPeringkat)}</div>
+                            <div><strong>Unit</strong>${escapePrintHtml(filterUnit)}</div>
+                            <div><strong>Tarikh Cetak</strong>${escapePrintHtml(today)}</div>
+                        </div>
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 4%;">Bil</th>
+                                    <th style="width: 8%;">Tarikh</th>
+                                    <th style="width: 18%;">Nama Murid</th>
+                                    <th style="width: 7%;">Kelas</th>
+                                    <th style="width: 22%;">Nama Program</th>
+                                    <th style="width: 8%;">Peringkat</th>
+                                    <th style="width: 11%;">Unit</th>
+                                    <th style="width: 9%;">Kategori</th>
+                                    <th style="width: 13%;">Pencapaian</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() {
+                                window.print();
+                            }, 350);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+
+        function getFilteredJawatanRecords() {
+            const searchName = (document.getElementById('filterJawatMurid')?.value || '').toLowerCase();
+            const fUnit = document.getElementById('filterJawatUnit')?.value || '';
+            const fKelas = document.getElementById('filterJawatKelas')?.value || '';
+            const fSesi = document.getElementById('filterJawatSesi')?.value || '';
+
+            return [...positionsData]
+                .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+                .map(pos => ({
+                    studentName: pos.studentName || pos.name || '',
+                    studentClass: pos.studentClass || pos.class || '',
+                    unit: pos.unit || '',
+                    pecahanUnit: pos.pecahanUnit || pos.pecahan || pos.subUnit || '',
+                    jawatan: pos.jawatan || '',
+                    sesi: pos.sesi || ''
+                }))
+                .filter(pos => {
+                    if (searchName && !pos.studentName.toLowerCase().includes(searchName)) return false;
+                    if (fUnit && pos.unit !== fUnit) return false;
+                    if (fKelas && pos.studentClass !== fKelas) return false;
+                    if (fSesi && pos.sesi !== fSesi) return false;
+                    return true;
+                });
+        }
+
+        function printRekodJawatan() {
+            renderJawatTable();
+
+            const records = getFilteredJawatanRecords();
+            const filterNama = document.getElementById('filterJawatMurid')?.value || 'Semua';
+            const filterKelas = document.getElementById('filterJawatKelas')?.value || 'Semua Kelas';
+            const filterUnit = document.getElementById('filterJawatUnit')?.value || 'Semua Unit';
+            const filterSesi = document.getElementById('filterJawatSesi')?.value || 'Semua Sesi';
+            const today = new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: 'long', year: 'numeric' });
+
+            const rowsHtml = records.length
+                ? records.map((pos, index) => `
+                    <tr>
+                        <td class="center">${index + 1}</td>
+                        <td>${escapePrintHtml(pos.studentName || '-')}</td>
+                        <td class="center">${escapePrintHtml(pos.studentClass || '-')}</td>
+                        <td>${escapePrintHtml(pos.unit || '-')}</td>
+                        <td>${escapePrintHtml(pos.pecahanUnit || '-')}</td>
+                        <td>${escapePrintHtml(pos.jawatan || '-')}</td>
+                        <td class="center">${escapePrintHtml(pos.sesi || '-')}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="7" class="empty">Tiada rekod jawatan dijumpai berdasarkan tapisan semasa.</td></tr>`;
+
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                showToast('Pop-up cetakan disekat. Sila benarkan pop-up pada browser.', 'error');
+                return;
+            }
+
+            printWindow.document.open();
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="ms">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>Cetak Rekod Jawatan PAJSK</title>
+                    <style>
+                        @page { size: A4 landscape; margin: 12mm; }
+                        * { box-sizing: border-box; }
+                        body {
+                            font-family: Arial, sans-serif;
+                            color: #111827;
+                            margin: 0;
+                            background: #ffffff;
+                            font-size: 11px;
+                        }
+                        .page {
+                            width: 100%;
+                            min-height: 100vh;
+                            background: white;
+                        }
+                        .header {
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 14px;
+                            border-bottom: 3px solid #1e3a8a;
+                            padding-bottom: 10px;
+                            margin-bottom: 12px;
+                            text-align: center;
+                        }
+                        .header img {
+                            width: 58px;
+                            height: 58px;
+                            object-fit: contain;
+                        }
+                        .header h1 {
+                            margin: 0;
+                            font-size: 17px;
+                            letter-spacing: .4px;
+                            text-transform: uppercase;
+                        }
+                        .header h2 {
+                            margin: 3px 0 0;
+                            font-size: 14px;
+                            text-transform: uppercase;
+                        }
+                        .meta {
+                            display: grid;
+                            grid-template-columns: repeat(5, 1fr);
+                            gap: 6px;
+                            margin-bottom: 10px;
+                            font-size: 10px;
+                        }
+                        .meta div {
+                            border: 1px solid #cbd5e1;
+                            padding: 6px;
+                            border-radius: 4px;
+                        }
+                        .meta strong {
+                            display: block;
+                            font-size: 9px;
+                            text-transform: uppercase;
+                            color: #475569;
+                            margin-bottom: 2px;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            table-layout: fixed;
+                        }
+                        th, td {
+                            border: 1px solid #64748b;
+                            padding: 6px 5px;
+                            vertical-align: top;
+                            word-break: break-word;
+                        }
+                        th {
+                            background: #dbeafe;
+                            color: #111827;
+                            text-transform: uppercase;
+                            text-align: center;
+                            font-size: 10px;
+                        }
+                        td { font-size: 10.5px; }
+                        .center { text-align: center; }
+                        .empty { text-align: center; padding: 16px; color: #6b7280; }
+                        .footer {
+                            margin-top: 18px;
+                            display: grid;
+                            grid-template-columns: repeat(2, 1fr);
+                            gap: 60px;
+                            text-align: center;
+                            font-size: 10px;
+                            page-break-inside: avoid;
+                        }
+                        .signature-space { height: 50px; }
+                        .signature-line {
+                            border-top: 1px solid #111827;
+                            padding-top: 4px;
+                            font-weight: bold;
+                            text-transform: uppercase;
+                        }
+                        @media print {
+                            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="page">
+                        <div class="header">
+                            <img src="https://iili.io/oAAgEbt.md.png" alt="Lencana Sekolah">
+                            <div>
+                                <h1>Rekod Jawatan & Pangkat PAJSK</h1>
+                                <h2>SEKOLAH KEBANGSAAN ST. MARY TOWN</h2>
+                            </div>
+                        </div>
+
+                        <div class="meta">
+                            <div><strong>Nama</strong>${escapePrintHtml(filterNama || 'Semua')}</div>
+                            <div><strong>Kelas</strong>${escapePrintHtml(filterKelas)}</div>
+                            <div><strong>Unit</strong>${escapePrintHtml(filterUnit)}</div>
+                            <div><strong>Sesi</strong>${escapePrintHtml(filterSesi)}</div>
+                            <div><strong>Tarikh Cetak</strong>${escapePrintHtml(today)}</div>
+                        </div>
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 5%;">Bil</th>
+                                    <th style="width: 24%;">Nama Murid</th>
+                                    <th style="width: 9%;">Kelas</th>
+                                    <th style="width: 17%;">Unit</th>
+                                    <th style="width: 20%;">Pecahan Unit</th>
+                                    <th style="width: 17%;">Jawatan / Pangkat</th>
+                                    <th style="width: 8%;">Sesi</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+
+                        <div class="footer">
+                            <div>
+                                <p>Disediakan Oleh,</p>
+                                <div class="signature-space"></div>
+                                <div class="signature-line">Guru Penyelaras Kokurikulum</div>
+                            </div>
+                            <div>
+                                <p>Disahkan Oleh,</p>
+                                <div class="signature-space"></div>
+                                <div class="signature-line">Pengetua / Penolong Kanan Kokurikulum</div>
+                            </div>
+                        </div>
+                    </div>
+                    <script>
+                        window.onload = function() {
+                            window.focus();
+                            setTimeout(function() { window.print(); }, 500);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+        
+        // Initialize on load: data rujukan melalui CSV, rekod sistem melalui Apps Script
+        window.onload = async () => {
+            renderReportTable();
+            renderOPRCards();
+            renderJawatTable();
+            updateSesiDropdown();
+
+            // Ambil senarai nama murid/kelas dan guru daripada Google Sheet CSV sebenar
+            await loadReferenceData(true);
+
+            // Rekod Program, OPR dan Rekod Jawatan diambil terus melalui Apps Script.
+            await fetchInitialData(true);
+        };
+
+    </script>
+</body>
+</html>
